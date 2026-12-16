@@ -1,0 +1,207 @@
+{% extends "base.html" %}
+{% block title %}{{ script.name }} - 自定义脚本{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h4 class="mb-0">脚本详情</h4>
+    <a href="{{ url_for('custom_scripts.script_list_page') }}" class="btn btn-outline-secondary btn-sm">返回列表</a>
+</div>
+
+<div class="row">
+    <!-- 左侧：脚本信息 -->
+    <div class="col-md-5">
+        <div class="card mb-3">
+            <div class="card-header">脚本信息</div>
+            <div class="card-body">
+                <table class="table table-sm mb-0">
+                    <tr><td class="text-muted" style="width:100px">名称</td><td>{{ script.name }}</td></tr>
+                    <tr><td class="text-muted">描述</td><td>{{ script.description or '无' }}</td></tr>
+                    <tr><td class="text-muted">当前版本</td><td>v{{ script.current_version }}</td></tr>
+                    <tr><td class="text-muted">创建时间</td><td>{{ script.created_at }}</td></tr>
+                    <tr><td class="text-muted">执行次数</td><td>{{ script.execution_count or 0 }}</td></tr>
+                </table>
+            </div>
+        </div>
+
+        <div class="card mb-3">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                参数定义
+                <div>
+                    <button class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#editParamsModal">编辑参数</button>
+                    <button class="btn btn-sm btn-outline-success" data-bs-toggle="modal" data-bs-target="#uploadVersionModal">上传新版本</button>
+                </div>
+            </div>
+            <div class="card-body">
+                {% if script.latest_version %}
+                <h6>输入参数</h6>
+                {% if script.latest_version.input_params %}
+                <table class="table table-sm table-bordered mb-3">
+                    <thead><tr><th>名称</th><th>类型</th><th>默认值</th><th>描述</th></tr></thead>
+                    <tbody>
+                    {% for p in script.latest_version.input_params %}
+                    <tr><td>{{ p.name }}</td><td>{{ p.type }}</td><td>{{ p.default or '-' }}</td><td>{{ p.description or '' }}</td></tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+                {% else %}
+                <p class="text-muted small">无输入参数</p>
+                {% endif %}
+
+                <h6>输出参数</h6>
+                {% if script.latest_version.output_params %}
+                <table class="table table-sm table-bordered">
+                    <thead><tr><th>名称</th><th>解析规则</th><th>描述</th></tr></thead>
+                    <tbody>
+                    {% for p in script.latest_version.output_params %}
+                    <tr><td>{{ p.name }}</td><td><code>{{ p.parse_rule }}</code></td><td>{{ p.description or '' }}</td></tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+                {% else %}
+                <p class="text-muted small">无输出参数</p>
+                {% endif %}
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- 右侧：版本历史 + 内容预览 -->
+    <div class="col-md-7">
+        <div class="card mb-3">
+            <div class="card-header">版本历史</div>
+            <div class="card-body p-0">
+                <div class="list-group list-group-flush">
+                {% for v in versions %}
+                    <div class="list-group-item d-flex justify-content-between align-items-center">
+                        <div>
+                            <strong>v{{ v.version }}</strong>
+                            {% if v.version == script.current_version %}<span class="badge bg-primary ms-1">当前</span>{% endif %}
+                            <br><small class="text-muted">{{ v.created_at }}</small>
+                            <br><small>输入: {{ v.input_params | length }}个 | 输出: {{ v.output_params | length }}个</small>
+                        </div>
+                        <div class="d-flex gap-1">
+                            <button class="btn btn-sm btn-outline-info" onclick="previewVersion({{ script.id }}, {{ v.version }})">查看</button>
+                            <button class="btn btn-sm btn-outline-primary" onclick="executeVersion({{ script.id }}, '{{ script.name }}', {{ v.version }})">执行</button>
+                        </div>
+                    </div>
+                {% endfor %}
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">脚本内容预览</div>
+            <div class="card-body">
+                <pre id="contentPreview" class="bg-light p-3 rounded" style="max-height:400px;overflow:auto;font-size:13px;">点击版本"查看"按钮预览内容</pre>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 上传新版本 Modal -->
+<div class="modal fade" id="uploadVersionModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header"><h5 class="modal-title">上传新版本</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+            <div class="modal-body">
+                <input type="file" class="form-control" id="newVersionFile" accept=".sh">
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-primary" onclick="uploadNewVersion()">上传</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 编辑参数 Modal -->
+<div class="modal fade" id="editParamsModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header"><h5 class="modal-title">编辑参数定义</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+            <div class="modal-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <label class="form-label">输入参数 (JSON)</label>
+                        <textarea class="form-control font-monospace" id="editInputParams" rows="8">{{ script.latest_version.input_params | tojson if script.latest_version else '[]' }}</textarea>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">输出参数 (JSON)</label>
+                        <textarea class="form-control font-monospace" id="editOutputParams" rows="8">{{ script.latest_version.output_params | tojson if script.latest_version else '[]' }}</textarea>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-primary" onclick="saveParams()">保存</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function previewVersion(scriptId, version) {
+    fetch('/legacy/api/custom-scripts/' + scriptId + '/versions/' + version)
+        .then(r => r.json())
+        .then(data => {
+            if (data.success) {
+                document.getElementById('contentPreview').textContent = data.data.content_preview || '(无内容)';
+            }
+        });
+}
+
+function executeVersion(scriptId, scriptName, version) {
+    // 简单跳转执行：直接在列表页打开执行Modal不方便，这里用 prompt
+    var execName = prompt('执行名称（英文）:', scriptName + '_v' + version + '_' + Date.now());
+    if (!execName) return;
+    var timeout = prompt('超时(秒, 10~3600):', '300');
+    if (!timeout) return;
+
+    fetch('/legacy/api/nodes')
+        .then(r => r.json())
+        .then(nd => {
+            var available = nd.nodes.filter(n => n.ssh_status === 'available');
+            if (available.length === 0) { alert('没有可用节点'); return; }
+            var nodeIds = available.map(n => n.id);
+
+            fetch('/legacy/api/custom-scripts/' + scriptId + '/execute', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({name: execName, script_version: version, node_ids: nodeIds, input_values: {}, timeout: parseInt(timeout)})
+            })
+            .then(r => r.json())
+            .then(data => {
+                if (data.success) window.location.href = '/legacy/script-executions/' + data.data.execution_id;
+                else alert(data.error);
+            });
+        });
+}
+
+function uploadNewVersion() {
+    var file = document.getElementById('newVersionFile').files[0];
+    if (!file) { alert('请选择文件'); return; }
+    var form = new FormData();
+    form.append('file', file);
+    fetch('/legacy/api/custom-scripts/{{ script.id }}', {method:'PUT', body: form})
+        .then(r => r.json())
+        .then(data => { if (data.success) location.reload(); else alert(data.error); });
+}
+
+function saveParams() {
+    fetch('/legacy/api/custom-scripts/{{ script.id }}', {
+        method: 'PUT',
+        headers: {},
+        body: (function() {
+            var form = new FormData();
+            form.append('input_params', document.getElementById('editInputParams').value);
+            form.append('output_params', document.getElementById('editOutputParams').value);
+            return form;
+        })()
+    })
+    .then(r => r.json())
+    .then(data => { if (data.success) location.reload(); else alert(data.error); });
+}
+</script>
+{% endblock %}

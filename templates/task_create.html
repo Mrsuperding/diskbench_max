@@ -1,0 +1,1415 @@
+{% extends "base.html" %}
+
+{% block head %}
+<style>
+/* 隐藏 number input 的上下箭头 */
+input[type="number"].no-spinner::-webkit-inner-spin-button,
+input[type="number"].no-spinner::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+}
+input[type="number"].no-spinner {
+    -moz-appearance: textfield;
+}
+</style>
+{% endblock %}
+
+{% block title %}发起测试 - FIO 性能测试平台{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-12">
+        <h1 class="mb-4">发起性能测试</h1>
+        {% if clone_data %}
+        <div class="alert alert-warning">
+            基于任务 #{{ clone_task_id }} 重发，参数已预填，可修改任意字段后提交。
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-12">
+        <form method="POST" action="{{ url_for('tasks.task_create') }}" id="taskForm">
+            <!-- 模式选择 -->
+            <input type="hidden" name="mode" id="modeInput" value="simple">
+            <input type="hidden" name="sub_tasks_json" id="subTasksJsonInput" value="[]">
+
+            <!-- 基本配置（合并任务名称+场景选择+存储版本+备注） -->
+            <div class="card fio-card mb-4">
+                <div class="card-header"><h5 class="mb-0">基本配置</h5></div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-4" id="taskNameCol">
+                            <div class="mb-3">
+                                <label class="form-label">任务名称</label>
+                                <input type="text" class="form-control" name="task_name" id="taskNameInput" required
+                                       placeholder="如: 26.3.0_4k_randwrite" value="{{ default_task_name }}">
+                            </div>
+                        </div>
+                        <div class="col-md-4" id="simpleScenarioGroup">
+                            <div class="mb-3">
+                                <label class="form-label">测试场景</label>
+                                <select class="form-select" name="scenario_id" id="scenarioSelect" required onchange="updateScenarioSummary()">
+                                    {% for s in scenarios %}
+                                    <option value="{{ s.id }}"
+                                            data-bs="{{ s.bs }}" data-rw="{{ s.rw }}"
+                                            data-iodepth="{{ s.iodepth }}" data-numjobs="{{ s.numjobs }}"
+                                            data-runtime="{{ s.runtime }}"
+                                            {% if s.id == default_scenario_id %}selected{% endif %}>
+                                        {{ s.name }}
+                                    </option>
+                                    {% endfor %}
+                                </select>
+                                <small id="scenarioSummary" class="text-muted mt-1 d-block"></small>
+                            </div>
+                        </div>
+                        <div class="col-md-2">
+                            <div class="mb-3">
+                                <label class="form-label">运行时长 (秒)</label>
+                                <input type="number" class="form-control" name="runtime" id="runtimeInput"
+                                       value="60" min="0" max="7200"
+                                       placeholder="全局默认值">
+                                <small class="form-text text-muted">全局默认值，子任务填 0 或留空时使用此值</small>
+                            </div>
+                        </div>
+                        <div class="col-md-2" id="versionCol">
+                            <div class="mb-3">
+                                <label class="form-label">存储版本</label>
+                                <input type="text" class="form-control" name="version" placeholder="如: 26.3.0" value="{{ clone_data.version if clone_data else '' }}">
+                            </div>
+                        </div>
+                        <div class="col-md-2" id="notesCol">
+                            <div class="mb-3">
+                                <label class="form-label">备注</label>
+                                <input type="text" class="form-control" name="notes" placeholder="正式基线测试" value="{{ clone_data.notes if clone_data else '' }}">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <ul class="nav nav-tabs mb-4" role="tablist">
+                <li class="nav-item">
+                    <button class="nav-link active" type="button" data-bs-toggle="tab" data-bs-target="#simpleMode" onclick="setMode('simple')">简单模式</button>
+                </li>
+                <li class="nav-item">
+                    <button class="nav-link" type="button" data-bs-toggle="tab" data-bs-target="#advancedMode" onclick="setMode('advanced')">高级模式 <small class="text-muted">(支持多场景串行/并行)</small></button>
+                </li>
+            </ul>
+
+            <div class="tab-content">
+                <!-- 简单模式 -->
+                <div class="tab-pane fade show active" id="simpleMode">
+                    <div class="card fio-card mb-4">
+                        <div class="card-header">
+                            <h5 class="mb-0">测试节点与设备</h5>
+                        </div>
+                        <div class="card-body">
+                            <!-- 工具栏 -->
+                            <div class="row mb-3 align-items-center">
+                                <div class="col-md-3">
+                                    <div class="input-group input-group-sm">
+                                        <input type="text" class="form-control" id="nodeSearchInput"
+                                               placeholder="输入 IP 或名称筛选..." oninput="filterNodes()">
+                                        <button class="btn btn-outline-secondary" type="button" onclick="clearSearch()">清除</button>
+                                    </div>
+                                </div>
+                                <div class="col-md-5">
+                                    <button type="button" class="fio-btn fio-btn-primary btn-sm me-2" onclick="selectAllVisible()">全选当前</button>
+                                    <button type="button" class="btn btn-outline-secondary btn-sm me-2" onclick="deselectAll()">清空已选</button>
+                                    <span class="text-muted small" id="selectedCount">已选 0 个节点</span>
+                                </div>
+                                <div class="col-md-4">
+                                    <div class="input-group input-group-sm">
+                                        <input type="text" class="form-control" id="batchDeviceInput"
+                                               placeholder="批量设备路径，如 /dev/sdk,/dev/sdl">
+                                        <button class="fio-btn fio-btn-primary btn-sm" type="button" onclick="batchFillDevices()">批量填充</button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="row">
+                                <!-- 左侧：可选节点列表 -->
+                                <div class="col-md-5">
+                                    <div class="border rounded p-2" style="max-height: 400px; overflow-y: auto;">
+                                        <table class="table table-sm table-hover mb-0" id="nodeTable">
+                                            <thead class="sticky-top bg-white">
+                                                <tr>
+                                                    <th style="width: 30px;"></th>
+                                                    <th>名称</th>
+                                                    <th>IP</th>
+                                                    <th>状态</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                {% for node in nodes %}
+                                                <tr class="node-row" data-node-id="{{ node.id }}"
+                                                    data-node-name="{{ node.name }}" data-node-host="{{ node.host }}"
+                                                    onclick="toggleNode({{ node.id }}, '{{ node.name }}', '{{ node.host }}')">
+                                                    <td><input type="checkbox" class="form-check-input node-checkbox"
+                                                               id="nodeCheck_{{ node.id }}" value="{{ node.id }}"
+                                                               onclick="event.stopPropagation()"></td>
+                                                    <td>{{ node.name }}</td>
+                                                    <td><code>{{ node.host }}</code></td>
+                                                    <td>
+                                                        {% if node.status == 'online' %}
+                                                            <span class="fio-badge fio-badge-success">在线</span>
+                                                        {% elif node.status == 'offline' %}
+                                                            <span class="fio-badge fio-badge-danger">离线</span>
+                                                        {% else %}
+                                                            <span class="fio-badge fio-badge-muted">未知</span>
+                                                        {% endif %}
+                                                    </td>
+                                                </tr>
+                                                {% else %}
+                                                <tr>
+                                                    <td colspan="4" class="text-center text-muted">暂无节点，请先<a href="{{ url_for('nodes.nodes_page') }}">添加节点</a></td>
+                                                </tr>
+                                                {% endfor %}
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+
+                                <!-- 中间：箭头指示 -->
+                                <div class="col-md-1 d-flex align-items-center justify-content-center">
+                                    <span class="text-muted fs-3">→</span>
+                                </div>
+
+                                <!-- 右侧：已选节点 + 设备路径 -->
+                                <div class="col-md-6">
+                                    <div class="border rounded p-2" style="max-height: 400px; overflow-y: auto;" id="selectedNodesArea">
+                                        <p class="text-muted text-center" id="noSelectionTip">← 从左侧选择节点</p>
+                                        <table class="table table-sm mb-0" id="selectedNodesTable" style="display: none;">
+                                            <thead class="sticky-top bg-white">
+                                                <tr>
+                                                    <th>节点</th>
+                                                    <th>IP</th>
+                                                    <th>设备路径</th>
+                                                    <th style="width: 40px;"></th>
+                                                </tr>
+                                            </thead>
+                                            <tbody id="selectedNodesBody">
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                    <!-- 内联错误提示 -->
+                                    <div class="invalid-feedback d-block" id="nodeError" style="display: none;"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 高级模式 -->
+                <div class="tab-pane fade" id="advancedMode">
+                    <div class="card fio-card mb-4">
+                        <div class="card-header d-flex justify-content-between align-items-center">
+                            <h5 class="mb-0">子任务列表</h5>
+                            <div>
+                                <div class="btn-group me-2">
+                                    <button type="button" class="btn btn-sm btn-outline-success" onclick="saveAsTemplate()">保存为模板</button>
+                                    <button type="button" class="btn btn-sm btn-outline-info" onclick="openLoadTemplate()">加载模板</button>
+                                </div>
+                                <button type="button" class="btn btn-sm btn-outline-primary me-2" onclick="addSubTask()">+ 添加子任务</button>
+                                <button type="button" class="fio-btn fio-btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#batchAddModal">+ 批量添加</button>
+                            </div>
+                        </div>
+                        <div class="card-body">
+                            <div class="table-responsive">
+                                <table class="table table-sm mb-0 subtask-table" id="subTasksTable" style="min-width: 950px;">
+                                    <thead>
+                                        <tr>
+                                            <th>序号</th>
+                                            <th>节点</th>
+                                            <th>设备</th>
+                                            <th>场景</th>
+                                            <th>Runtime(s)
+                                                <button type="button" class="btn btn-sm btn-outline-secondary"
+                                                        style="font-size:10px;padding:1px 4px;margin-left:4px;"
+                                                        onclick="unifyRuntime()" title="将第一行的 runtime 复制到所有行">
+                                                    统一
+                                                </button>
+                                            </th>
+                                            <th>执行组</th>
+                                            <th>延迟(s)</th>
+                                            <th>操作</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="subTasksBody">
+                                        <tr id="noSubTasksRow">
+                                            <td colspan="7" class="text-center text-muted">暂无子任务，点击上方按钮添加</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                            <p class="text-muted small mt-2">
+                                <strong>执行组说明：</strong>相同执行组号的子任务并行执行，不同组号串行执行（0先跑，1后跑，...）
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 环境信息（可折叠，默认收起） -->
+            <div class="mb-4">
+                <a class="text-decoration-none text-muted small" data-bs-toggle="collapse" href="#envCollapse" role="button"
+                   aria-expanded="{% if clone_data and (clone_data.cluster_info or clone_data.pool_config) %}true{% else %}false{% endif %}">
+                    {% if clone_data and (clone_data.cluster_info or clone_data.pool_config) %}▼{% else %}▶{% endif %} 更多环境信息（集群、池配置）
+                </a>
+                <div class="collapse mt-2 {% if clone_data and (clone_data.cluster_info or clone_data.pool_config) %}show{% endif %}" id="envCollapse">
+                    <div class="card fio-card">
+                        <div class="card-body">
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <div class="mb-3">
+                                        <label class="form-label">集群信息 (JSON)</label>
+                                        <textarea class="form-control" name="cluster_info" rows="2"
+                                                  placeholder='{"nodes": 3, "disk_model": "SSD"}'>{{ clone_data.cluster_info if clone_data else '' }}</textarea>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="mb-3">
+                                        <label class="form-label">池配置 (JSON)</label>
+                                        <textarea class="form-control" name="pool_config" rows="2"
+                                                  placeholder='{"pool_name": "data", "raid_type": "RAID5"}'>{{ clone_data.pool_config if clone_data else '' }}</textarea>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div style="display: flex; gap: 12px; margin-top: 16px;">
+                <button type="button" class="btn btn-outline-secondary btn-lg" onclick="previewFioCommand()" {% if not nodes %}disabled{% endif %}
+                        style="flex: 1; height: 44px; font-size: 15px;">
+                    预览 FIO 命令
+                </button>
+                <button type="submit" class="fio-btn fio-btn-primary btn-lg" id="submitBtn" {% if not nodes %}disabled{% endif %}
+                        style="flex: 1; height: 44px; font-size: 15px;">
+                    提交
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- 批量添加模态框 -->
+<div class="modal fade" id="batchAddModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" style="font-size:var(--text-lg)">批量添加子任务</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" style="font-size:var(--text-sm)">
+                <div class="row">
+                    <!-- 左列：场景多选 -->
+                    <div class="col-md-6">
+                        <div class="mb-3">
+                            <label class="form-label">选择场景（可多选）</label>
+                            <div class="mb-2">
+                                <button type="button" class="btn btn-outline-secondary btn-sm me-1" onclick="batchSelectAllScenarios()">全选</button>
+                                <button type="button" class="btn btn-outline-secondary btn-sm" onclick="batchDeselectAllScenarios()">清空</button>
+                            </div>
+                            <div class="border rounded p-2" style="max-height: 240px; overflow-y: auto;">
+                                {% for scenario in scenarios %}
+                                <div class="form-check">
+                                    <input class="form-check-input batch-scenario-check" type="checkbox" value="{{ scenario.id }}"
+                                           id="batchScenario_{{ scenario.id }}" data-name="{{ scenario.name }}">
+                                    <label class="form-check-label" for="batchScenario_{{ scenario.id }}">
+                                        {{ scenario.name }}
+                                    </label>
+                                </div>
+                                {% endfor %}
+                            </div>
+                        </div>
+                    </div>
+                    <!-- 右列：节点和设备 -->
+                    <div class="col-md-6">
+                        <div class="mb-3">
+                            <label class="form-label">节点</label>
+                            <select class="form-select" id="batchNodeSelect">
+                                {% for node in nodes %}
+                                <option value="{{ node.id }}" data-name="{{ node.name }}" data-host="{{ node.host }}">
+                                    {{ node.name }} ({{ node.host }})
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">设备路径 <small class="text-muted">（多个设备一行一个，或逗号分隔）</small></label>
+                            <textarea class="form-control" id="batchDevicesTextarea" rows="4" placeholder="/dev/sdb&#10;/dev/sdc&#10;/dev/sdd"></textarea>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Runtime (秒)</label>
+                            <input type="number" class="form-control" id="batchRuntime" value="0" min="0" max="7200" placeholder="0表示使用场景默认值">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">执行方式</label>
+                            <select class="form-select" id="batchExecMode">
+                                <option value="all_parallel">全部并行（同一执行组）</option>
+                                <option value="serial_by_device">按设备串行（同设备的场景并行，不同设备串行）</option>
+                                <option value="serial_by_scenario">按场景串行（同场景的设备并行，不同场景串行）</option>
+                                <option value="all_serial">全部串行（每个子任务独立执行组）</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">起始执行组号</label>
+                            <input type="number" class="form-control" id="batchStartOrder" value="0" min="0">
+                        </div>
+                    </div>
+                </div>
+                <!-- 预览区 -->
+                <div class="mt-3" id="batchPreviewArea" style="display: none;">
+                    <label class="form-label">预览 <span id="batchPreviewCount" class="fio-badge fio-badge-primary"></span></label>
+                    <div class="border rounded p-2" style="max-height: 160px; overflow-y: auto;">
+                        <table class="table table-sm mb-0" id="batchPreviewTable">
+                            <thead><tr><th>序号</th><th>节点</th><th>设备</th><th>场景</th><th>执行组</th></tr></thead>
+                            <tbody id="batchPreviewBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" onclick="previewBatchAdd()">预览</button>
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                <button type="button" class="fio-btn fio-btn-primary" onclick="doBatchAdd()">添加</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 保存模板模态框 -->
+<div class="modal fade" id="saveTemplateModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" style="font-size:var(--text-lg)">保存为模板</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" style="font-size:var(--text-sm)">
+                <div class="mb-3">
+                    <label class="form-label">模板名称</label>
+                    <input type="text" class="form-control" id="saveTemplateName" placeholder="如: 10vbs_混合场景基线">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">描述（可选）</label>
+                    <input type="text" class="form-control" id="saveTemplateDesc" placeholder="用途说明">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                <button type="button" class="fio-btn fio-btn-primary" onclick="doSaveTemplate()">保存</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 加载模板模态框 -->
+<div class="modal fade" id="loadTemplateModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" style="font-size:var(--text-lg)">加载模板</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" style="font-size:var(--text-sm)">
+                <div id="templateListArea">
+                    <p class="text-muted text-center">加载中...</p>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- FIO 命令预览弹窗 -->
+<div class="modal fade" id="fioPreviewModal" tabindex="-1">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">FIO 命令预览</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div id="fioPreviewContent" style="max-height: 400px; overflow-y: auto;">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" onclick="copyFioPreview()">复制命令</button>
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">关闭</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 提交确认模态框 -->
+<div class="modal fade" id="confirmSubmitModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" style="font-size:var(--text-lg)">确认测试配置</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" id="confirmBody" style="font-size:var(--text-sm)">
+                <!-- JS 动态填充 -->
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">返回修改</button>
+                <button type="button" class="btn fio-btn fio-btn-primary" id="confirmSubmitBtn">确认提交</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// 模式切换
+let currentMode = 'simple';
+
+function setMode(mode) {
+    currentMode = mode;
+    document.getElementById('modeInput').value = mode;
+
+    const scenarioGroup = document.getElementById('simpleScenarioGroup');
+    const taskNameCol = document.getElementById('taskNameCol');
+    const versionCol = document.getElementById('versionCol');
+    const notesCol = document.getElementById('notesCol');
+
+    if (mode === 'simple') {
+        // 简单模式：4 + 4 + 2 + 2
+        if (scenarioGroup) scenarioGroup.style.display = '';
+        if (taskNameCol) { taskNameCol.className = 'col-md-4'; }
+        if (versionCol) { versionCol.className = 'col-md-2'; }
+        if (notesCol) { notesCol.className = 'col-md-2'; }
+    } else {
+        // 高级模式：场景隐藏，剩余撑满 6 + 3 + 3
+        if (scenarioGroup) scenarioGroup.style.display = 'none';
+        if (taskNameCol) { taskNameCol.className = 'col-md-6'; }
+        if (versionCol) { versionCol.className = 'col-md-3'; }
+        if (notesCol) { notesCol.className = 'col-md-3'; }
+    }
+}
+
+// 场景摘要
+function updateScenarioSummary() {
+    const select = document.getElementById('scenarioSelect');
+    if (!select) return;
+    const option = select.options[select.selectedIndex];
+    if (!option) return;
+
+    const bs = option.dataset.bs || '';
+    const rw = option.dataset.rw || '';
+    const iodepth = option.dataset.iodepth || '1';
+    const numjobs = option.dataset.numjobs || '1';
+    const runtime = option.dataset.runtime || '60';
+
+    const rwMap = {
+        'randread': '随机读', 'randwrite': '随机写', 'randrw': '混合读写',
+        'read': '顺序读', 'write': '顺序写', 'rw': '混合顺序读写',
+        'seqread': '顺序读', 'seqwrite': '顺序写',
+    };
+    const rwText = rwMap[rw] || rw;
+
+    let summary = `${bs.toUpperCase()} ${rwText} QD${iodepth}`;
+    if (parseInt(numjobs) > 1) {
+        summary += ` ×${numjobs}并发`;
+    }
+    summary += ` ${runtime}秒`;
+
+    const el = document.getElementById('scenarioSummary');
+    if (el) el.textContent = summary;
+
+    // 自动填入runtime输入框（如果用户没有手动修改过）
+    const runtimeInput = document.getElementById('runtimeInput');
+    if (runtimeInput && !runtimeInput.dataset.userModified) {
+        runtimeInput.value = runtime;
+    }
+}
+
+document.addEventListener('DOMContentLoaded', updateScenarioSummary);
+
+// 监听runtime输入框的手动修改
+document.addEventListener('DOMContentLoaded', function() {
+    const runtimeInput = document.getElementById('runtimeInput');
+    if (runtimeInput) {
+        runtimeInput.addEventListener('input', function() {
+            this.dataset.userModified = 'true';
+        });
+    }
+});
+
+// 简单模式：已选节点数据
+let selectedNodes = {};
+
+function toggleNode(nodeId, nodeName, nodeHost) {
+    // 清除错误提示
+    const nodeError = document.getElementById('nodeError');
+    if (nodeError) { nodeError.classList.remove('d-block'); nodeError.style.display = 'none'; }
+
+    const checkbox = document.getElementById(`nodeCheck_${nodeId}`);
+
+    if (selectedNodes[nodeId]) {
+        delete selectedNodes[nodeId];
+        checkbox.checked = false;
+    } else {
+        selectedNodes[nodeId] = { name: nodeName, host: nodeHost, devices: '' };
+        checkbox.checked = true;
+    }
+
+    renderSelectedNodes();
+}
+
+function renderSelectedNodes() {
+    const tbody = document.getElementById('selectedNodesBody');
+    const table = document.getElementById('selectedNodesTable');
+    const tip = document.getElementById('noSelectionTip');
+    const count = Object.keys(selectedNodes).length;
+
+    document.getElementById('selectedCount').textContent = `已选 ${count} 个节点`;
+
+    if (count === 0) {
+        table.style.display = 'none';
+        tip.style.display = '';
+        return;
+    }
+
+    table.style.display = '';
+    tip.style.display = 'none';
+
+    tbody.innerHTML = '';
+    for (const [nodeId, info] of Object.entries(selectedNodes)) {
+        const tr = document.createElement('tr');
+        const escName = info.name.replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        const escHost = info.host.replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        const escDevices = info.devices.replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        tr.innerHTML = `
+            <td>${escName}</td>
+            <td><code>${escHost}</code></td>
+            <td>
+                <input type="text" class="form-control form-control-sm"
+                       name="devices_${nodeId}" value="${escDevices}"
+                       placeholder="如 /dev/sdb 或多设备 /dev/sdb,/dev/sdc"
+                       onchange="selectedNodes['${nodeId}'].devices = this.value; this.classList.remove('is-invalid');">
+                <input type="hidden" name="node_ids" value="${nodeId}">
+            </td>
+            <td>
+                <button type="button" class="btn btn-sm btn-outline-danger"
+                        onclick="removeNode(${nodeId})">&times;</button>
+            </td>
+        `;
+        tbody.appendChild(tr);
+    }
+}
+
+function removeNode(nodeId) {
+    delete selectedNodes[nodeId];
+    const checkbox = document.getElementById(`nodeCheck_${nodeId}`);
+    if (checkbox) checkbox.checked = false;
+    renderSelectedNodes();
+}
+
+function filterNodes() {
+    const keyword = document.getElementById('nodeSearchInput').value.toLowerCase();
+    document.querySelectorAll('.node-row').forEach(row => {
+        const name = row.dataset.nodeName.toLowerCase();
+        const host = row.dataset.nodeHost.toLowerCase();
+        row.style.display = (name.includes(keyword) || host.includes(keyword)) ? '' : 'none';
+    });
+}
+
+function clearSearch() {
+    document.getElementById('nodeSearchInput').value = '';
+    filterNodes();
+}
+
+function selectAllVisible() {
+    document.querySelectorAll('.node-row').forEach(row => {
+        if (row.style.display !== 'none') {
+            const nodeId = parseInt(row.dataset.nodeId);
+            if (!selectedNodes[nodeId]) {
+                selectedNodes[nodeId] = {
+                    name: row.dataset.nodeName,
+                    host: row.dataset.nodeHost,
+                    devices: ''
+                };
+                document.getElementById(`nodeCheck_${nodeId}`).checked = true;
+            }
+        }
+    });
+    renderSelectedNodes();
+}
+
+function deselectAll() {
+    for (const nodeId of Object.keys(selectedNodes)) {
+        const checkbox = document.getElementById(`nodeCheck_${nodeId}`);
+        if (checkbox) checkbox.checked = false;
+    }
+    selectedNodes = {};
+    renderSelectedNodes();
+}
+
+function batchFillDevices() {
+    const devices = document.getElementById('batchDeviceInput').value.trim();
+    if (!devices) {
+        alert('请输入设备路径');
+        return;
+    }
+    const count = Object.keys(selectedNodes).length;
+    if (count === 0) {
+        alert('请先选择节点');
+        return;
+    }
+    for (const nodeId of Object.keys(selectedNodes)) {
+        selectedNodes[nodeId].devices = devices;
+    }
+    renderSelectedNodes();
+}
+
+// 高级模式：子任务列表
+let subTasks = [];
+let subTaskCounter = 0;
+
+function addSubTask(params) {
+    params = params || {};
+    subTaskCounter++;
+    const tbody = document.getElementById('subTasksBody');
+    const noRow = document.getElementById('noSubTasksRow');
+    if (noRow) noRow.remove();
+
+    const tr = document.createElement('tr');
+    tr.id = `subTaskRow_${subTaskCounter}`;
+    tr.innerHTML = `
+        <td>${subTaskCounter}</td>
+        <td>
+            <select class="form-select form-select-sm" id="subTaskNode_${subTaskCounter}">
+                {% for node in nodes %}
+                <option value="{{ node.id }}" data-name="{{ node.name }}" data-host="{{ node.host }}">
+                    {{ node.name }} ({{ node.host }})
+                </option>
+                {% endfor %}
+            </select>
+        </td>
+        <td>
+            <input type="text" class="form-control form-control-sm" id="subTaskDevice_${subTaskCounter}" placeholder="如 /dev/sdb 或多设备 /dev/sdb,/dev/sdc">
+        </td>
+        <td>
+            <select class="form-select form-select-sm" id="subTaskScenario_${subTaskCounter}">
+                {% for scenario in scenarios %}
+                <option value="{{ scenario.id }}" data-name="{{ scenario.name }}">{{ scenario.name }}</option>
+                {% endfor %}
+            </select>
+        </td>
+        <td>
+            <div class="d-flex align-items-center">
+                <input type="number" class="form-control form-control-sm no-spinner" id="subTaskRuntime_${subTaskCounter}" value="0" min="0" max="7200" placeholder="默认" style="width:70px;">
+                <button type="button" class="btn btn-sm btn-outline-secondary ms-1"
+                        style="font-size:10px;padding:0 3px;"
+                        onclick="copyRuntimeDown(this)" title="复制到下方所有行">↓</button>
+                <button type="button" class="btn btn-sm btn-outline-secondary ms-1"
+                        style="font-size:10px;padding:0 3px;"
+                        onclick="copyRuntimeUp(this)" title="复制到上方所有行">↑</button>
+            </div>
+        </td>
+        <td>
+            <input type="text" inputmode="numeric" pattern="[0-9]*" class="form-control form-control-sm" id="subTaskOrder_${subTaskCounter}" value="0" style="width:65px;">
+        </td>
+        <td>
+            <input type="text" inputmode="numeric" pattern="[0-9]*" class="form-control form-control-sm no-spinner" id="subTaskDelay_${subTaskCounter}" value="0" placeholder="延迟" style="width:70px;">
+        </td>
+        <td>
+            <button type="button" class="btn btn-sm btn-outline-danger" onclick="removeSubTask(${subTaskCounter})">&times;</button>
+        </td>
+    `;
+    tbody.appendChild(tr);
+
+    // 预填充参数
+    if (params.node_id) {
+        const nodeSelect = document.getElementById(`subTaskNode_${subTaskCounter}`);
+        if (nodeSelect) nodeSelect.value = params.node_id;
+    }
+    if (params.device) {
+        const deviceInput = document.getElementById(`subTaskDevice_${subTaskCounter}`);
+        if (deviceInput) deviceInput.value = params.device;
+    }
+    if (params.scenario_id) {
+        const scenarioSelect = document.getElementById(`subTaskScenario_${subTaskCounter}`);
+        if (scenarioSelect) scenarioSelect.value = params.scenario_id;
+    }
+    if (params.exec_order !== undefined) {
+        const orderInput = document.getElementById(`subTaskOrder_${subTaskCounter}`);
+        if (orderInput) orderInput.value = params.exec_order;
+    }
+    if (params.runtime !== undefined) {
+        const runtimeInput = document.getElementById(`subTaskRuntime_${subTaskCounter}`);
+        if (runtimeInput) runtimeInput.value = params.runtime;
+    }
+    if (params.start_delay !== undefined) {
+        const delayInput = document.getElementById(`subTaskDelay_${subTaskCounter}`);
+        if (delayInput) delayInput.value = params.start_delay;
+    }
+}
+
+function removeSubTask(id) {
+    const row = document.getElementById(`subTaskRow_${id}`);
+    if (row) row.remove();
+
+    const tbody = document.getElementById('subTasksBody');
+    if (tbody.children.length === 0) {
+        tbody.innerHTML = '<tr id="noSubTasksRow"><td colspan="7" class="text-center text-muted">暂无子任务，点击上方按钮添加</td></tr>';
+    }
+}
+
+// ========== 批量添加：场景全选/清空 ==========
+function batchSelectAllScenarios() {
+    document.querySelectorAll('.batch-scenario-check').forEach(cb => cb.checked = true);
+}
+function batchDeselectAllScenarios() {
+    document.querySelectorAll('.batch-scenario-check').forEach(cb => cb.checked = false);
+}
+
+// ========== 批量添加：解析设备列表 ==========
+function parseBatchDevices() {
+    const text = document.getElementById('batchDevicesTextarea').value.trim();
+    if (!text) return [];
+    // 支持换行、逗号、分号分隔
+    return text.split(/[\n,;]+/).map(d => d.trim()).filter(d => d.length > 0);
+}
+
+// ========== 批量添加：计算执行组 ==========
+function calcBatchExecOrders(scenarios, devices, execMode, startOrder) {
+    // 返回 [{scenarioIdx, deviceIdx, execOrder}, ...]
+    const items = [];
+    for (let di = 0; di < devices.length; di++) {
+        for (let si = 0; si < scenarios.length; si++) {
+            let order = startOrder;
+            if (execMode === 'all_parallel') {
+                order = startOrder;
+            } else if (execMode === 'serial_by_device') {
+                // 同设备并行，不同设备串行
+                order = startOrder + di;
+            } else if (execMode === 'serial_by_scenario') {
+                // 同场景并行，不同场景串行
+                order = startOrder + si;
+            } else if (execMode === 'all_serial') {
+                order = startOrder + di * scenarios.length + si;
+            }
+            items.push({ scenarioIdx: si, deviceIdx: di, execOrder: order });
+        }
+    }
+    return items;
+}
+
+// ========== 批量添加：预览 ==========
+function previewBatchAdd() {
+    const selectedScenarios = [];
+    document.querySelectorAll('.batch-scenario-check:checked').forEach(cb => {
+        selectedScenarios.push({ id: cb.value, name: cb.dataset.name });
+    });
+    const devices = parseBatchDevices();
+    const nodeSelect = document.getElementById('batchNodeSelect');
+    const nodeName = nodeSelect.selectedOptions[0]?.dataset.name || '';
+    const execMode = document.getElementById('batchExecMode').value;
+    const startOrder = parseInt(document.getElementById('batchStartOrder').value) || 0;
+
+    if (selectedScenarios.length === 0) { alert('请选择至少一个场景'); return; }
+    if (devices.length === 0) { alert('请输入至少一个设备路径'); return; }
+
+    const items = calcBatchExecOrders(selectedScenarios, devices, execMode, startOrder);
+    const tbody = document.getElementById('batchPreviewBody');
+    tbody.innerHTML = '';
+
+    items.forEach((item, idx) => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `<td>${idx + 1}</td><td>${nodeName}</td><td>${devices[item.deviceIdx]}</td><td>${selectedScenarios[item.scenarioIdx].name}</td><td>${item.execOrder}</td>`;
+        tbody.appendChild(tr);
+    });
+
+    document.getElementById('batchPreviewCount').textContent = `${items.length} 个子任务`;
+    document.getElementById('batchPreviewArea').style.display = '';
+}
+
+// ========== 批量添加：执行 ==========
+function doBatchAdd() {
+    const selectedScenarios = [];
+    document.querySelectorAll('.batch-scenario-check:checked').forEach(cb => {
+        selectedScenarios.push({ id: cb.value, name: cb.dataset.name });
+    });
+    const devices = parseBatchDevices();
+    const nodeSelect = document.getElementById('batchNodeSelect');
+    const nodeId = nodeSelect.value;
+    const execMode = document.getElementById('batchExecMode').value;
+    const startOrder = parseInt(document.getElementById('batchStartOrder').value) || 0;
+
+    if (selectedScenarios.length === 0) { alert('请选择至少一个场景'); return; }
+    if (devices.length === 0) { alert('请输入至少一个设备路径'); return; }
+
+    const items = calcBatchExecOrders(selectedScenarios, devices, execMode, startOrder);
+
+    // 清空空行提示
+    const tbody = document.getElementById('subTasksBody');
+    const noRow = document.getElementById('noSubTasksRow');
+    if (noRow) noRow.remove();
+
+    const runtime = parseInt(document.getElementById('batchRuntime').value) || 0;
+
+    items.forEach(item => {
+        const device = devices[item.deviceIdx];
+        const scenario = selectedScenarios[item.scenarioIdx];
+
+        addSubTask({
+            node_id: nodeId,
+            device: device,
+            scenario_id: scenario.id,
+            runtime: runtime,
+            exec_order: item.execOrder
+        });
+    });
+
+    // 关闭模态框并重置预览
+    document.getElementById('batchPreviewArea').style.display = 'none';
+    const modal = bootstrap.Modal.getInstance(document.getElementById('batchAddModal'));
+    modal.hide();
+}
+
+// ========== Runtime 复制功能 ==========
+
+// 统一所有子任务的runtime（使用第一行的值）
+function unifyRuntime() {
+    const inputs = document.querySelectorAll('[id^="subTaskRuntime_"]');
+    if (inputs.length < 2) {
+        alert('至少需要2个子任务才能统一');
+        return;
+    }
+    const value = inputs[0].value;
+    inputs.forEach(function(inp) { inp.value = value; });
+}
+
+// 复制runtime到下方所有行
+function copyRuntimeDown(btn) {
+    const row = btn.closest('tr');
+    const input = row.querySelector('[id^="subTaskRuntime_"]');
+    if (!input) return;
+    const value = input.value;
+    let next = row.nextElementSibling;
+    while (next) {
+        const inp = next.querySelector('[id^="subTaskRuntime_"]');
+        if (inp) inp.value = value;
+        next = next.nextElementSibling;
+    }
+}
+
+// 复制runtime到上方所有行
+function copyRuntimeUp(btn) {
+    const row = btn.closest('tr');
+    const input = row.querySelector('[id^="subTaskRuntime_"]');
+    if (!input) return;
+    const value = input.value;
+    let prev = row.previousElementSibling;
+    while (prev) {
+        const inp = prev.querySelector('[id^="subTaskRuntime_"]');
+        if (inp) inp.value = value;
+        prev = prev.previousElementSibling;
+    }
+}
+
+// ========== 模板功能 ==========
+
+// 从当前子任务列表收集配置数据
+function collectSubTasksConfig() {
+    const tbody = document.getElementById('subTasksBody');
+    const rows = tbody.querySelectorAll('tr[id^="subTaskRow_"]');
+    const config = [];
+    for (const row of rows) {
+        const id = row.id.replace('subTaskRow_', '');
+        const nodeSelect = document.getElementById(`subTaskNode_${id}`);
+        const nodeOption = nodeSelect.selectedOptions[0];
+        config.push({
+            node_id: parseInt(nodeSelect.value),
+            node_name: nodeOption ? nodeOption.dataset.name : '',
+            node_host: nodeOption ? nodeOption.dataset.host : '',
+            device: document.getElementById(`subTaskDevice_${id}`).value.trim(),
+            scenario_id: parseInt(document.getElementById(`subTaskScenario_${id}`).value),
+            scenario_name: document.getElementById(`subTaskScenario_${id}`).selectedOptions[0]?.dataset.name || '',
+            exec_order: parseInt(document.getElementById(`subTaskOrder_${id}`).value) || 0
+        });
+    }
+    return config;
+}
+
+// 保存为模板
+function saveAsTemplate() {
+    const config = collectSubTasksConfig();
+    if (config.length === 0) {
+        alert('请先添加子任务再保存模板');
+        return;
+    }
+    const modal = new bootstrap.Modal(document.getElementById('saveTemplateModal'));
+    modal.show();
+}
+
+// 执行保存模板
+async function doSaveTemplate() {
+    const name = document.getElementById('saveTemplateName').value.trim();
+    const desc = document.getElementById('saveTemplateDesc').value.trim();
+    if (!name) { alert('请输入模板名称'); return; }
+
+    const config = collectSubTasksConfig();
+    try {
+        const resp = await fetch('/api/templates', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ name: name, description: desc, config: config })
+        });
+        const data = await resp.json();
+        if (data.success) {
+            alert('模板保存成功');
+            bootstrap.Modal.getInstance(document.getElementById('saveTemplateModal')).hide();
+            document.getElementById('saveTemplateName').value = '';
+            document.getElementById('saveTemplateDesc').value = '';
+        } else {
+            alert('保存失败: ' + data.message);
+        }
+    } catch (e) {
+        alert('保存失败: ' + e.message);
+    }
+}
+
+// 打开加载模板模态框
+async function openLoadTemplate() {
+    const area = document.getElementById('templateListArea');
+    area.innerHTML = '<p class="text-muted text-center">加载中...</p>';
+    const modal = new bootstrap.Modal(document.getElementById('loadTemplateModal'));
+    modal.show();
+
+    try {
+        const resp = await fetch('/api/templates');
+        const data = await resp.json();
+        if (!data.success || data.templates.length === 0) {
+            area.innerHTML = '<p class="text-muted text-center">暂无模板</p>';
+            return;
+        }
+
+        let html = '<div class="list-group">';
+        for (const tpl of data.templates) {
+            const config = JSON.parse(tpl.config_json);
+            const count = config.length;
+            html += `
+                <div class="list-group-item d-flex justify-content-between align-items-center">
+                    <div>
+                        <strong>${tpl.name}</strong>
+                        <small class="text-muted ms-2">${count} 个子任务</small>
+                        ${tpl.description ? '<br><small class="text-muted">' + tpl.description + '</small>' : ''}
+                    </div>
+                    <div>
+                        <button class="btn btn-sm btn-outline-primary me-1" onclick="doLoadTemplate(${tpl.id})">加载</button>
+                        <button class="btn btn-sm btn-outline-danger" onclick="doDeleteTemplate(${tpl.id})">删除</button>
+                    </div>
+                </div>
+            `;
+        }
+        html += '</div>';
+        area.innerHTML = html;
+    } catch (e) {
+        area.innerHTML = '<p class="text-danger text-center">加载失败: ' + e.message + '</p>';
+    }
+}
+
+// 加载模板到子任务列表
+async function doLoadTemplate(templateId) {
+    try {
+        const resp = await fetch(`/api/templates/${templateId}`);
+        const data = await resp.json();
+        if (!data.success) { alert('加载失败: ' + data.message); return; }
+
+        const config = JSON.parse(data.template.config_json);
+
+        // 确认是否清空现有子任务
+        const tbody = document.getElementById('subTasksBody');
+        const existingRows = tbody.querySelectorAll('tr[id^="subTaskRow_"]');
+        if (existingRows.length > 0) {
+            if (!confirm('当前已有子任务，是否清空后加载模板？\n选"确定"清空后加载，选"取消"追加到现有列表。')) {
+                // 追加模式
+                config.forEach(st => addSubTask(st));
+                bootstrap.Modal.getInstance(document.getElementById('loadTemplateModal')).hide();
+                return;
+            }
+            // 清空模式
+            existingRows.forEach(row => row.remove());
+            subTaskCounter = 0;
+        }
+
+        // 清空空行提示
+        const noRow = document.getElementById('noSubTasksRow');
+        if (noRow) noRow.remove();
+
+        // 加载子任务
+        config.forEach(st => addSubTask(st));
+
+        bootstrap.Modal.getInstance(document.getElementById('loadTemplateModal')).hide();
+
+        // 如果当前不在高级模式，自动切换
+        if (currentMode !== 'advanced') {
+            const advancedTab = document.querySelector('[data-bs-target="#advancedMode"]');
+            if (advancedTab) {
+                const tab = new bootstrap.Tab(advancedTab);
+                tab.show();
+                setMode('advanced');
+            }
+        }
+    } catch (e) {
+        alert('加载失败: ' + e.message);
+    }
+}
+
+// 删除模板
+async function doDeleteTemplate(templateId) {
+    if (!confirm('确定删除此模板？')) return;
+    try {
+        const resp = await fetch(`/api/templates/${templateId}`, { method: 'DELETE' });
+        const data = await resp.json();
+        if (data.success) {
+            openLoadTemplate(); // 刷新列表
+        } else {
+            alert('删除失败: ' + data.message);
+        }
+    } catch (e) {
+        alert('删除失败: ' + e.message);
+    }
+}
+
+// 克隆任务时预填充
+const cloneTaskNodes = {{ clone_task_nodes | tojson }};
+if (cloneTaskNodes && cloneTaskNodes.length > 0) {
+    const cloneScenarioId = {{ clone_data.scenario_id | tojson if clone_data else 'null' }};
+    if (cloneScenarioId) {
+        const scenarioSelect = document.getElementById('scenarioSelect');
+        if (scenarioSelect) scenarioSelect.value = cloneScenarioId;
+    }
+
+    cloneTaskNodes.forEach(cn => {
+        const row = document.querySelector(`.node-row[data-node-id="${cn.node_id}"]`);
+        if (row) {
+            selectedNodes[cn.node_id] = {
+                name: row.dataset.nodeName,
+                host: row.dataset.nodeHost,
+                devices: cn.devices || ''
+            };
+            const checkbox = document.getElementById(`nodeCheck_${cn.node_id}`);
+            if (checkbox) checkbox.checked = true;
+        }
+    });
+    renderSelectedNodes();
+}
+
+// FIO 命令预览功能
+function previewFioCommand() {
+    // 收集当前页面所有子任务配置
+    var rows = document.querySelectorAll('#subTasksBody tr');
+    if (rows.length === 0) {
+        alert('请先添加子任务');
+        return;
+    }
+
+    var html = '';
+    rows.forEach(function(row, idx) {
+        var device = row.querySelector('[id^=subTaskDevice]')?.value || '未填';
+        var scenarioSelect = row.querySelector('[id^=subTaskScenario]');
+        var scenarioName = scenarioSelect ? scenarioSelect.options[scenarioSelect.selectedIndex]?.text : '未选';
+        var runtime = row.querySelector('[id^=subTaskRuntime]')?.value || '0';
+        var delay = row.querySelector('[id^=subTaskDelay]')?.value || '0';
+
+        // 从场景名推导 FIO 参数（或通过 API 获取）
+        html += '<div style="margin-bottom: 16px; padding: 12px; background: #f8f9fa; border-radius: 6px; border-left: 3px solid #0d6efd;">';
+        html += '<div style="font-weight: bold; margin-bottom: 8px;">子任务 ' + (idx+1) + ': ' + scenarioName + ' @ ' + device + '</div>';
+        if (parseInt(delay) > 0) {
+            html += '<div style="color: #6c757d; margin-bottom: 4px;">⏱ 延迟 ' + delay + 's 后启动</div>';
+        }
+        html += '<pre style="background: #1e1e1e; color: #d4d4d4; padding: 12px; border-radius: 4px; font-size: 13px; overflow-x: auto; white-space: pre-wrap;">fio /tmp/fio_platform/task_XXX/job.fio \\\n';
+        html += '  --output-format=json \\\n';
+        html += '  --write_iops_log=fio_log \\\n';
+        html += '  --write_lat_log=fio_log \\\n';
+        html += '  --write_bw_log=fio_log \\\n';
+        html += '  --write_hist_log=fio_log \\\n';
+        html += '  --log_avg_msec=1000 \\\n';
+        html += '  --log_hist_msec=1000 \\\n';
+        html += '  --log_hist_coarseness=2 \\\n';
+        html += '  --log_window_value=both\n';
+        html += '\n# jobfile 内容:\n';
+        html += '[' + scenarioName + ']\n';
+        html += 'filename=' + device + '\n';
+        html += 'runtime=' + (runtime || '场景默认') + '\n';
+        html += 'time_based=1\n';
+        html += 'direct=1\n';
+        html += 'group_reporting=1</pre>';
+        html += '</div>';
+    });
+
+    document.getElementById('fioPreviewContent').innerHTML = html;
+    var modal = new bootstrap.Modal(document.getElementById('fioPreviewModal'));
+    modal.show();
+}
+
+function copyFioPreview() {
+    var content = document.getElementById('fioPreviewContent').innerText;
+    navigator.clipboard.writeText(content).then(function() {
+        alert('已复制到剪贴板');
+    });
+}
+
+// 表单提交前验证并弹出确认框
+let formSubmitting = false;
+
+document.getElementById('taskForm').addEventListener('submit', function(e) {
+    e.preventDefault();
+
+    // 如果已经通过确认，真正提交
+    if (formSubmitting) {
+        this.submit();
+        return;
+    }
+
+    const nodeError = document.getElementById('nodeError');
+    let valid = true;
+
+    if (currentMode === 'simple') {
+        const count = Object.keys(selectedNodes).length;
+        if (count === 0) {
+            nodeError.textContent = '请选择至少一个节点';
+            nodeError.classList.add('d-block');
+            nodeError.style.display = 'block';
+            document.getElementById('selectedNodesArea').scrollIntoView({behavior: 'smooth'});
+            return;
+        }
+        for (const [nodeId, info] of Object.entries(selectedNodes)) {
+            if (!info.devices.trim()) {
+                const input = document.querySelector(`input[name="devices_${nodeId}"]`);
+                if (input) {
+                    input.classList.add('is-invalid');
+                }
+                nodeError.textContent = `节点 ${info.name} 未填写设备路径`;
+                nodeError.classList.add('d-block');
+                nodeError.style.display = 'block';
+                return;
+            }
+        }
+    } else {
+        // 高级模式
+        const tbody = document.getElementById('subTasksBody');
+        const rows = tbody.querySelectorAll('tr[id^="subTaskRow_"]');
+        if (rows.length === 0) {
+            alert('请添加至少一个子任务');
+            return;
+        }
+
+        // 收集子任务数据用于验证
+        for (const row of rows) {
+            const id = row.id.replace('subTaskRow_', '');
+            const device = document.getElementById(`subTaskDevice_${id}`).value.trim();
+
+            if (!device) {
+                alert(`子任务 ${id} 未填写设备路径`);
+                return;
+            }
+        }
+    }
+
+    // 验证通过，弹出确认框
+    showConfirmModal(this);
+});
+
+// 显示确认模态框
+function showConfirmModal(form) {
+    const taskName = form.querySelector('[name="task_name"]').value;
+    const mode = currentMode;
+    const version = form.querySelector('[name="version"]').value || '-';
+    const notes = form.querySelector('[name="notes"]').value || '-';
+
+    let summary = `<p><strong>任务名称：</strong>${taskName}</p>`;
+    summary += `<p><strong>模式：</strong>${mode === 'simple' ? '简单模式' : '高级模式'}</p>`;
+    summary += `<p><strong>存储版本：</strong>${version}</p>`;
+    summary += `<p><strong>备注：</strong>${notes}</p>`;
+    summary += '<hr>';
+
+    if (mode === 'simple') {
+        const scenarioSelect = document.getElementById('scenarioSelect');
+        if (scenarioSelect) {
+            const option = scenarioSelect.options[scenarioSelect.selectedIndex];
+            summary += `<p><strong>测试场景：</strong>${option?.text || ''}</p>`;
+        }
+        // 收集已选节点和设备
+        const checkedNodes = Object.entries(selectedNodes);
+        summary += '<p><strong>节点与设备：</strong></p><ul class="list-unstyled">';
+        checkedNodes.forEach(([nodeId, info]) => {
+            summary += `<li>• ${info.name} (${info.host}) → ${info.devices}</li>`;
+        });
+        summary += '</ul>';
+    } else {
+        const tbody = document.getElementById('subTasksBody');
+        const rows = tbody.querySelectorAll('tr[id^="subTaskRow_"]');
+        summary += `<p><strong>子任务数量：</strong>${rows.length} 个</p>`;
+
+        // 显示子任务详情表格
+        if (rows.length > 0) {
+            summary += '<p><strong>子任务列表：</strong></p>';
+            summary += '<div class="fio-table-wrapper">';
+            summary += '<table class="table fio-table" style="font-size:12px;">';
+            summary += '<thead><tr><th>序号</th><th>场景</th><th>节点</th><th>设备</th><th>Runtime</th><th>执行组</th></tr></thead>';
+            summary += '<tbody>';
+            rows.forEach((row, idx) => {
+                const id = row.id.replace('subTaskRow_', '');
+                const nodeSelect = document.getElementById(`subTaskNode_${id}`);
+                const nodeOption = nodeSelect.selectedOptions[0];
+                const nodeName = nodeOption ? nodeOption.textContent.trim() : nodeSelect.value;
+
+                const scenarioSelect = document.getElementById(`subTaskScenario_${id}`);
+                const scenarioOption = scenarioSelect.selectedOptions[0];
+                const scenarioName = scenarioOption ? scenarioOption.textContent.trim() : scenarioSelect.value;
+
+                const device = document.getElementById(`subTaskDevice_${id}`).value.trim();
+                const runtimeInput = document.getElementById(`subTaskRuntime_${id}`);
+                const runtime = runtimeInput ? (runtimeInput.value || '0') : '0';
+                const runtimeDisplay = runtime === '0' ? '场景默认' : runtime + 's';
+                const order = document.getElementById(`subTaskOrder_${id}`).value || '0';
+
+                summary += `<tr>`;
+                summary += `<td>${idx + 1}</td>`;
+                summary += `<td>${scenarioName}</td>`;
+                summary += `<td>${nodeName}</td>`;
+                summary += `<td>${device || '-'}</td>`;
+                summary += `<td>${runtimeDisplay}</td>`;
+                summary += `<td>${order}</td>`;
+                summary += `</tr>`;
+            });
+            summary += '</tbody></table></div>';
+        }
+
+        // 显示执行组分布
+        const orderCounts = {};
+        rows.forEach(row => {
+            const id = row.id.replace('subTaskRow_', '');
+            const order = document.getElementById(`subTaskOrder_${id}`).value || '0';
+            orderCounts[order] = (orderCounts[order] || 0) + 1;
+        });
+        summary += '<p><strong>执行组分布：</strong></p><ul class="list-unstyled">';
+        Object.entries(orderCounts).forEach(([order, count]) => {
+            summary += `<li>• 执行组 ${order}: ${count} 个子任务</li>`;
+        });
+        summary += '</ul>';
+    }
+
+    document.getElementById('confirmBody').innerHTML = summary;
+    const modal = new bootstrap.Modal(document.getElementById('confirmSubmitModal'));
+    modal.show();
+
+    document.getElementById('confirmSubmitBtn').onclick = function() {
+        formSubmitting = true;
+        modal.hide();
+
+        // 高级模式：提交前序列化子任务列表到 hidden input
+        if (mode === 'advanced') {
+            const tbody = document.getElementById('subTasksBody');
+            const rows = tbody.querySelectorAll('tr[id^="subTaskRow_"]');
+            const subTasksList = [];
+            for (const row of rows) {
+                const id = row.id.replace('subTaskRow_', '');
+                const nodeSelect = document.getElementById(`subTaskNode_${id}`);
+                const scenarioSelect = document.getElementById(`subTaskScenario_${id}`);
+                const runtimeInput = document.getElementById(`subTaskRuntime_${id}`);
+                subTasksList.push({
+                    scenario_id: parseInt(scenarioSelect.value),
+                    node_id: parseInt(nodeSelect.value),
+                    device: document.getElementById(`subTaskDevice_${id}`).value.trim(),
+                    runtime: parseInt(runtimeInput ? (runtimeInput.value || '0') : '0'),
+                    exec_order: parseInt(document.getElementById(`subTaskOrder_${id}`).value) || 0,
+                    start_delay: parseInt(document.getElementById(`subTaskDelay_${id}`)?.value) || 0
+                });
+            }
+            const jsonInput = document.getElementById('subTasksJsonInput');
+            if (jsonInput) {
+                jsonInput.value = JSON.stringify(subTasksList);
+            }
+        }
+
+        form.submit();
+    };
+}
+</script>
+
+// 从 URL 参数 clone_from 加载任务参数（客户端克隆）
+document.addEventListener('DOMContentLoaded', function() {
+    const urlParams = new URLSearchParams(window.location.search);
+    const cloneFrom = urlParams.get('clone_from');
+    if (cloneFrom) {
+        fetch('/api/tasks/' + cloneFrom + '/clone_params')
+            .then(r => r.json())
+            .then(data => {
+                if (!data.success) return;
+
+                document.getElementById('taskNameInput').value = data.task.name + '_copy';
+
+                var rt = document.getElementById('runtimeInput');
+                if (rt) rt.value = data.task.runtime || '';
+
+                var ver = document.querySelector('[name=version]');
+                if (ver) ver.value = data.task.storage_version || '';
+
+                var notes = document.querySelector('[name=notes]');
+                if (notes) notes.value = data.task.notes || '';
+
+                // 切换到高级模式
+                var advTab = document.querySelector('[data-bs-target="#advancedMode"]');
+                if (advTab) {
+                    var tab = new bootstrap.Tab(advTab);
+                    tab.show();
+                    setMode('advanced');
+                }
+
+                // 填充子任务
+                data.sub_tasks.forEach(function(st) {
+                    addSubTask({
+                        node_id: st.node_id,
+                        device: st.device,
+                        scenario_id: st.scenario_id,
+                        runtime: st.runtime || 0,
+                        exec_order: st.exec_order,
+                        start_delay: 0
+                    });
+                });
+            })
+            .catch(function(err) { console.error('克隆参数加载失败:', err); });
+    }
+});
+
+{% if clone_sub_tasks %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // 切换到高级模式
+    const advancedTab = document.querySelector('[data-bs-target="#advancedMode"]');
+    if (advancedTab) {
+        const tab = new bootstrap.Tab(advancedTab);
+        tab.show();
+        setMode('advanced');
+    }
+
+    // 预填充子任务列表
+    const cloneSubTasks = {{ clone_sub_tasks | tojson }};
+    cloneSubTasks.forEach(st => {
+        addSubTask({
+            scenario_id: st.scenario_id,
+            node_id: st.node_id,
+            device: st.device,
+            runtime: st.runtime || 0,
+            exec_order: st.exec_order
+        });
+    });
+});
+</script>
+{% endif %}
+{% endblock %}

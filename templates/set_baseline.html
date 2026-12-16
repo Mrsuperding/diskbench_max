@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+
+{% block title %}设置基线 - FIO 性能测试平台{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-12">
+        <h1 class="mb-4">设置基线</h1>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-6">
+        <div class="card fio-card">
+            <div class="card-header">
+                <h5 class="mb-0">基线信息</h5>
+            </div>
+            <div class="card-body">
+                <form method="POST" action="{{ url_for('baselines.do_set_baseline', task_id=task.id) }}">
+
+                    <div class="mb-3">
+                        <label class="form-label">任务名称</label>
+                        <input type="text" class="form-control" value="{{ task.name }}" disabled>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">场景</label>
+                        <input type="text" class="form-control" value="{{ task.scenario_name }}" disabled>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">基线描述</label>
+                        <input type="text" class="form-control" name="description"
+                               placeholder="如: 26.3.0 正式基线">
+                    </div>
+
+                    <div class="d-grid gap-2">
+                        <button type="submit" class="fio-btn fio-btn-primary">确认设为基线</button>
+                        <a href="{{ url_for('tasks.task_detail_page', task_id=task.id) }}" class="btn btn-outline-secondary">取消</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6">
+        <div class="card fio-card">
+            <div class="card-header">
+                <h5 class="mb-0">当前结果</h5>
+            </div>
+            <div class="card-body">
+                <table class="table fio-table">
+                    <tr>
+                        <th>IOPS</th>
+                        <td class="col-num">{{ task.total_iops|default('-', true) }}</td>
+                    </tr>
+                    <tr>
+                        <th>带宽</th>
+                        <td class="col-num">{{ task.total_bw|default('-', true) }} MB/s</td>
+                    </tr>
+                    <tr>
+                        <th>平均时延</th>
+                        <td class="col-num">{{ task.avg_lat|default('-', true) }} us</td>
+                    </tr>
+                    <tr>
+                        <th>TP99时延</th>
+                        <td class="col-num">{{ task.avg_lat_99|default('-', true) }} us</td>
+                    </tr>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,300 @@
+{% extends "base.html" %}
+
+{% block title %}任务列表 - FIO 性能测试平台{% endblock %}
+
+{% block content %}
+<div class="fio-page-header">
+    <h1>任务列表</h1>
+    <a href="{{ url_for('tasks.task_create_page') }}" class="fio-btn fio-btn-primary">+ 发起测试</a>
+</div>
+
+<div class="fio-toolbar">
+    <form method="get" action="{{ url_for('tasks.task_list_page') }}" class="d-flex" style="gap:8px;">
+        <input type="text" class="form-control form-control-sm" style="width:200px;"
+               name="search" value="{{ search }}" placeholder="搜索任务名/场景名...">
+        <button type="submit" class="btn btn-sm btn-outline-secondary">搜索</button>
+        {% if search %}
+        <a href="{{ url_for('tasks.task_list_page') }}" class="btn btn-sm btn-outline-secondary">清除</a>
+        {% endif %}
+    </form>
+    <select class="form-select form-select-sm" style="width:130px;" id="statusFilter"
+            onchange="location.href='{{ url_for('tasks.task_list_page') }}?status='+this.value+'&search={{ search }}'">
+        <option value="" {% if not status_filter %}selected{% endif %}>全部状态</option>
+        <option value="completed" {% if status_filter == 'completed' %}selected{% endif %}>已完成</option>
+        <option value="running" {% if status_filter == 'running' %}selected{% endif %}>运行中</option>
+        <option value="failed" {% if status_filter == 'failed' %}selected{% endif %}>失败</option>
+        <option value="cancelled" {% if status_filter == 'cancelled' %}selected{% endif %}>已取消</option>
+        <option value="stopped" {% if status_filter == 'stopped' %}selected{% endif %}>已停止</option>
+    </select>
+    {% if status_filter and status_filter in ['failed', 'cancelled'] %}
+    <button class="btn btn-sm btn-outline-danger" onclick="deleteAllFiltered()">全部删除</button>
+    {% endif %}
+    <span style="font-size:var(--text-xs);color:var(--fio-text-secondary);margin-left:auto;">共 {{ total }} 条</span>
+    <button class="btn btn-sm btn-outline-danger" id="batchDeleteTasksBtn" style="display:none;" onclick="batchDeleteTasks()">
+        删除选中 (<span id="taskSelectedCount">0</span>)
+    </button>
+</div>
+
+<div class="fio-table-wrapper">
+    <table class="fio-table" id="taskTable">
+        <thead>
+            <tr>
+                <th class="col-compact"><input type="checkbox" class="form-check-input" id="selectAllTasks" onclick="toggleSelectAll(this, 'taskCheck')"></th>
+                <th class="col-compact">ID</th>
+                <th>名称</th>
+                <th>场景</th>
+                <th class="col-status">状态</th>
+                <th class="col-num">IOPS</th>
+                <th class="col-num">BW (MB/s)</th>
+                <th class="col-num">Avg (us)</th>
+                <th class="col-num">P99</th>
+                <th class="col-num">P99.9</th>
+                <th class="col-num">P99.99</th>
+                <th class="col-num">Max</th>
+                <th>创建时间</th>
+                <th class="col-actions">操作</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for task in tasks %}
+            <tr id="task_row_{{ task.id }}">
+                <td class="col-compact"><input type="checkbox" class="form-check-input taskCheck" value="{{ task.id }}"></td>
+                <td class="col-compact" style="color:var(--fio-text-tertiary)">{{ task.id }}</td>
+                <td class="col-text" title="{{ task.name }}">
+                    <a href="{{ url_for('tasks.task_detail_page', task_id=task.id) }}" style="color:var(--fio-primary);text-decoration:none;font-weight:500;">{{ task.name }}</a>
+                </td>
+                <td class="col-text" title="{{ task.scenario_name or '' }}">
+                    {% if task.scenario_name %}{{ task.scenario_name }}{% elif task.scenario_id == 0 %}<span class="fio-badge fio-badge-info">多场景</span>{% else %}<span class="fio-null">ID:{{ task.scenario_id }}</span>{% endif %}
+                </td>
+                <td class="col-status">
+                    {% if task.status == 'completed' %}<span class="fio-badge fio-badge-success">完成</span>
+                    {% elif task.status == 'running' %}<span class="fio-badge fio-badge-primary">运行中</span>
+                    {% elif task.status == 'pending' %}<span class="fio-badge fio-badge-muted">等待</span>
+                    {% elif task.status == 'checking' %}<span class="fio-badge fio-badge-info">检查</span>
+                    {% elif task.status == 'partial_failed' %}<span class="fio-badge fio-badge-warning">部分失败</span>
+                    {% elif task.status == 'failed' %}<span class="fio-badge fio-badge-danger">失败</span>
+                    {% elif task.status == 'cancelled' %}<span class="fio-badge fio-badge-muted">取消</span>
+                    {% elif task.status == 'stopped' %}<span class="fio-badge fio-badge-warning">已停止</span>
+                    {% else %}<span class="fio-badge fio-badge-muted">{{ task.status }}</span>{% endif %}
+                </td>
+                <td class="col-num">{% if task.total_iops %}<strong>{{ '%.0f'|format(task.total_iops) }}</strong>{% else %}<span class="fio-null">—</span>{% endif %}</td>
+                <td class="col-num">{% if task.total_bw %}{{ '%.2f'|format(task.total_bw) }}{% else %}<span class="fio-null">—</span>{% endif %}</td>
+                <td class="col-num">{% if task.avg_lat %}{{ '%.1f'|format(task.avg_lat) }}{% else %}<span class="fio-null">—</span>{% endif %}</td>
+                <td class="col-num">{% if task.avg_lat_99 %}{{ '%.1f'|format(task.avg_lat_99) }}{% else %}<span class="fio-null">—</span>{% endif %}</td>
+                <td class="col-num">{% if task.avg_lat_999 %}{{ '%.1f'|format(task.avg_lat_999) }}{% else %}<span class="fio-null">—</span>{% endif %}</td>
+                <td class="col-num">{% if task.avg_lat_9999 %}{{ '%.1f'|format(task.avg_lat_9999) }}{% else %}<span class="fio-null">—</span>{% endif %}</td>
+                <td class="col-num">{% if task.avg_lat_max %}{{ '%.0f'|format(task.avg_lat_max) }}{% else %}<span class="fio-null">—</span>{% endif %}</td>
+                <td style="font-size:var(--text-xs);color:var(--fio-text-secondary)">{{ task.created_at[:16] if task.created_at else '—' }}</td>
+                <td class="col-actions">
+                    <div class="fio-action-menu">
+                        <button class="fio-action-btn" onclick="fioToggleMenu(event, this)">⋯</button>
+                        <div class="fio-action-dropdown">
+                            <a href="{{ url_for('tasks.task_detail_page', task_id=task.id) }}">查看详情</a>
+                            <a href="{{ url_for('tasks.task_create_page', clone_task_id=task.id) }}">重新发起</a>
+                            <button class="fio-danger-item" onclick="deleteTask({{ task.id }})">删除</button>
+                        </div>
+                    </div>
+                </td>
+            </tr>
+            {% else %}
+            <tr>
+                <td colspan="14" class="text-center" style="padding:40px;color:var(--fio-text-tertiary)">暂无任务</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+{% if total_pages is defined and total_pages > 1 %}
+<nav class="mt-3">
+    <ul class="pagination pagination-sm justify-content-center fio-pagination">
+        <li class="page-item {% if page <= 1 %}disabled{% endif %}">
+            <a class="page-link" href="{{ url_for('tasks.task_list_page', page=(page - 1), search=search or '', status=status_filter or '') }}">上一页</a>
+        </li>
+        {% for p in range(1, total_pages + 1) %}
+            {% if p == page %}
+            <li class="page-item active"><span class="page-link">{{ p }}</span></li>
+            {% elif p <= 3 or p > total_pages - 2 or (p >= page - 1 and p <= page + 1) %}
+            <li class="page-item">
+                <a class="page-link" href="{{ url_for('tasks.task_list_page', page=p, search=search or '', status=status_filter or '') }}">{{ p }}</a>
+            </li>
+            {% elif p == 4 or p == total_pages - 2 %}
+            <li class="page-item disabled"><span class="page-link">...</span></li>
+            {% endif %}
+        {% endfor %}
+        <li class="page-item {% if page >= total_pages %}disabled{% endif %}">
+            <a class="page-link" href="{{ url_for('tasks.task_list_page', page=(page + 1), search=search or '', status=status_filter or '') }}">下一页</a>
+        </li>
+    </ul>
+</nav>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+
+const taskIds = [{% for task in tasks %}{{ task.id }}{% if not loop.last %},{% endif %}{% endfor %}];
+
+function getStatusBadge(status) {
+    const badges = {
+        'completed': '<span class="fio-badge fio-badge-success">完成</span>',
+        'running': '<span class="fio-badge fio-badge-primary">运行中</span>',
+        'pending': '<span class="fio-badge fio-badge-muted">等待</span>',
+        'checking': '<span class="fio-badge fio-badge-info">检查</span>',
+        'partial_failed': '<span class="fio-badge fio-badge-warning">部分失败</span>',
+        'failed': '<span class="fio-badge fio-badge-danger">失败</span>',
+        'cancelled': '<span class="fio-badge fio-badge-muted">取消</span>',
+        'stopped': '<span class="fio-badge fio-badge-warning">已停止</span>'
+    };
+    return badges[status] || '<span class="fio-badge fio-badge-muted">' + status + '</span>';
+}
+
+function deleteTask(taskId) {
+    if (!confirm('确定要删除该任务吗？')) return;
+
+    fetch(`/api/tasks/${taskId}`, {
+        method: 'DELETE',
+        headers: {'Content-Type': 'application/json'}
+    })
+    .then(r => r.json())
+    .then(data => {
+        if (data.success) {
+            location.reload();
+        } else {
+            alert('删除失败: ' + data.message);
+        }
+    })
+    .catch(err => alert('请求失败: ' + err));
+}
+
+// API 轮询更新活跃任务状态
+let activeTaskIds = [];
+document.querySelectorAll('.fio-badge-primary, .fio-badge-info, .fio-badge-muted').forEach(el => {
+    const row = el.closest('tr');
+    if (row && row.id && row.id.startsWith('task_row_')) {
+        activeTaskIds.push(parseInt(row.id.replace('task_row_', '')));
+    }
+});
+
+function pollActiveTasks() {
+    if (activeTaskIds.length === 0) return;
+
+    let pending = activeTaskIds.length;
+    activeTaskIds.forEach(taskId => {
+        fetch(`/api/tasks/${taskId}/status`)
+            .then(r => r.json())
+            .then(data => {
+                if (data.success) {
+                    const row = document.getElementById(`task_row_${taskId}`);
+                    if (row) {
+                        // 更新状态列（第5列，index 4）- 根据 HTML 结构
+                        const cells = row.querySelectorAll('td');
+                        cells[4].innerHTML = getStatusBadge(data.status);
+
+                        // 如果转为终态，从轮询列表中移除
+                        if (['completed', 'failed', 'cancelled', 'partial_failed', 'stopped'].includes(data.status)) {
+                            const idx = activeTaskIds.indexOf(taskId);
+                            if (idx > -1) {
+                                activeTaskIds.splice(idx, 1);
+                                // 终态后刷新页面获取最新完整数据
+                                setTimeout(() => location.reload(), 2000);
+                            }
+                        }
+                    }
+                }
+            })
+            .catch(err => console.error('轮询失败:', err));
+    });
+}
+
+// 每 5 秒轮询一次活跃任务
+if (activeTaskIds.length > 0) {
+    setInterval(pollActiveTasks, 5000);
+}
+
+// 全选/反选
+function toggleSelectAll(source, className) {
+    document.querySelectorAll('.' + className).forEach(cb => {
+        cb.checked = source.checked;
+    });
+    updateSelectedCount('taskCheck', 'taskSelectedCount', 'batchDeleteTasksBtn');
+}
+
+// 监听每个 checkbox 变化
+document.addEventListener('change', function(e) {
+    if (e.target.classList.contains('taskCheck')) {
+        updateSelectedCount('taskCheck', 'taskSelectedCount', 'batchDeleteTasksBtn');
+    }
+});
+
+function updateSelectedCount(className, countId, btnId) {
+    const checked = document.querySelectorAll('.' + className + ':checked');
+    const count = checked.length;
+    document.getElementById(countId).textContent = count;
+    document.getElementById(btnId).style.display = count > 0 ? '' : 'none';
+
+    // 更新全选 checkbox 状态
+    const all = document.querySelectorAll('.' + className);
+    const selectAll = document.getElementById('selectAllTasks');
+    if (selectAll) {
+        selectAll.checked = all.length > 0 && checked.length === all.length;
+        selectAll.indeterminate = checked.length > 0 && checked.length < all.length;
+    }
+}
+
+function batchDeleteTasks() {
+    const checked = document.querySelectorAll('.taskCheck:checked');
+    const ids = Array.from(checked).map(cb => parseInt(cb.value));
+
+    if (ids.length === 0) return;
+    if (!confirm(`确定要删除选中的 ${ids.length} 个任务吗？此操作不可撤销。`)) return;
+
+    fetch('/api/tasks/batch_delete', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ids: ids})
+    })
+    .then(r => r.json())
+    .then(data => {
+        if (data.success) {
+            location.reload();
+        } else {
+            alert('批量删除失败: ' + data.message);
+        }
+    })
+    .catch(err => alert('请求失败: ' + err));
+}
+
+function deleteAllFiltered() {
+    // 获取当前页面上所有任务的 ID
+    const allIds = [];
+    document.querySelectorAll('.taskCheck').forEach(cb => {
+        allIds.push(parseInt(cb.value));
+    });
+
+    if (allIds.length === 0) {
+        alert('没有可删除的任务');
+        return;
+    }
+
+    const status = '{{ status_filter }}';
+    const statusText = {'failed': '失败', 'cancelled': '已取消', 'stopped': '已停止'}[status] || status;
+    if (!confirm(`确定要删除所有 ${allIds.length} 个"${statusText}"状态的任务吗？此操作不可撤销。`)) return;
+
+    fetch('/api/tasks/batch_delete', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ids: allIds})
+    })
+    .then(r => r.json())
+    .then(data => {
+        if (data.success) {
+            location.reload();
+        } else {
+            alert('删除失败: ' + data.message);
+        }
+    })
+    .catch(err => alert('请求失败: ' + err));
+}
+</script>
+{% endblock %}

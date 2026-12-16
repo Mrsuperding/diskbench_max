@@ -1,0 +1,216 @@
+{% extends "base.html" %}
+{% block title %}自定义脚本 - FIO 性能测试平台{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h4 class="mb-0">自定义脚本</h4>
+    <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#uploadModal">上传脚本</button>
+</div>
+
+<div class="row" id="scriptsContainer">
+    {% for script in scripts %}
+    <div class="col-md-4 col-lg-3 mb-3">
+        <div class="card h-100">
+            <div class="card-body">
+                <h6 class="card-title">{{ script.name }}</h6>
+                <p class="card-text text-muted small">{{ script.description or '无描述' }}</p>
+                <div class="d-flex justify-content-between align-items-center">
+                    <small class="text-muted">v{{ script.current_version }} | {{ script.execution_count or 0 }}次执行</small>
+                </div>
+            </div>
+            <div class="card-footer bg-transparent d-flex justify-content-end gap-2">
+                <button class="btn btn-sm btn-outline-primary" onclick="openExecuteModal({{ script.id }}, '{{ script.name }}', {{ script.current_version }})">执行</button>
+                <a href="{{ url_for('custom_scripts.script_detail_page', script_id=script.id) }}" class="btn btn-sm btn-outline-secondary">详情</a>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+    {% if not scripts %}
+    <div class="col-12 text-center text-muted py-5">
+        <p>暂无脚本，点击"上传脚本"开始</p>
+    </div>
+    {% endif %}
+</div>
+
+<!-- 上传脚本 Modal -->
+<div class="modal fade" id="uploadModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">上传脚本</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="uploadForm" enctype="multipart/form-data">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label">脚本名称 <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control" id="scriptName" placeholder="中文/英文字母/数字/下划线/连字符" required>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">描述</label>
+                                <textarea class="form-control" id="scriptDesc" rows="2"></textarea>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">脚本文件 (.sh) <span class="text-danger">*</span></label>
+                                <input type="file" class="form-control" id="scriptFile" accept=".sh" required>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label">输入参数定义 (JSON)</label>
+                                <textarea class="form-control font-monospace" id="inputParams" rows="5" placeholder='[{"name":"DISK","type":"string","default":"","description":"磁盘路径"}]'>[]</textarea>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">输出参数定义 (JSON)</label>
+                                <textarea class="form-control font-monospace" id="outputParams" rows="5" placeholder='[{"name":"IOPS","parse_rule":"regex:IOPS:\\s*(\\d+)","description":"IOPS值"}]'>[]</textarea>
+                            </div>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-primary" onclick="uploadScript()">上传</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 执行脚本 Modal -->
+<div class="modal fade" id="executeModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">执行脚本: <span id="execScriptName"></span></h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="execForm">
+                    <input type="hidden" id="execScriptId">
+                    <input type="hidden" id="execScriptVersion">
+                    <div class="mb-3">
+                        <label class="form-label">执行名称 <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" id="execName" placeholder="名称" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">超时(秒) (10~3600)</label>
+                        <input type="number" class="form-control" id="execTimeout" value="300" min="10" max="3600">
+                    </div>
+                    <div id="execParamsArea"></div>
+                    <div class="mb-3">
+                        <label class="form-label">目标节点 <span class="text-danger">*</span></label>
+                        <div id="execNodesArea"></div>
+                    </div>
+                    <div id="conflictWarning" class="alert alert-warning d-none"></div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-primary" onclick="submitExecution()">确认执行</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function uploadScript() {
+    var form = new FormData();
+    form.append('name', document.getElementById('scriptName').value);
+    form.append('description', document.getElementById('scriptDesc').value);
+    form.append('file', document.getElementById('scriptFile').files[0]);
+    form.append('input_params', document.getElementById('inputParams').value);
+    form.append('output_params', document.getElementById('outputParams').value);
+
+    fetch('/legacy/api/custom-scripts', {method:'POST', body: form})
+        .then(r => r.json())
+        .then(data => {
+            if (data.success) { location.reload(); }
+            else { alert(data.error || '上传失败'); }
+        });
+}
+
+function openExecuteModal(scriptId, scriptName, version) {
+    document.getElementById('execScriptId').value = scriptId;
+    document.getElementById('execScriptName').textContent = scriptName + ' (v' + version + ')';
+    document.getElementById('execScriptVersion').value = version;
+    document.getElementById('execName').value = scriptName + '_run_' + Date.now();
+
+    // 加载参数和节点
+    fetch('/legacy/api/custom-scripts/' + scriptId)
+        .then(r => r.json())
+        .then(data => {
+            if (!data.success) return;
+            var s = data.data;
+            // 输入参数
+            var paramsArea = document.getElementById('execParamsArea');
+            paramsArea.innerHTML = '';
+            if (s.latest_version && s.latest_version.input_params) {
+                s.latest_version.input_params.forEach(function(p) {
+                    var required = (!p.default && p.default !== 0) ? ' <span class="text-danger">*</span>' : '';
+                    var div = document.createElement('div');
+                    div.className = 'mb-2';
+                    div.innerHTML = '<label class="form-label">' + p.name + ' (' + p.type + ')' + required + '</label>' +
+                        '<input type="text" class="form-control" data-param="' + p.name + '" value="' + (p.default || '') + '" placeholder="' + (p.description || '') + '">';
+                    paramsArea.appendChild(div);
+                });
+            }
+            // 节点
+            var nodesArea = document.getElementById('execNodesArea');
+            nodesArea.innerHTML = '';
+            fetch('/legacy/api/nodes')
+                .then(r => r.json())
+                .then(nd => {
+                    if (!nd.success) return;
+                    nd.nodes.forEach(function(n) {
+                        var avail = n.ssh_status === 'available';
+                        var div = document.createElement('div');
+                        div.className = 'form-check';
+                        div.innerHTML = '<input class="form-check-input exec-node-cb" type="checkbox" value="' + n.id + '" id="node_' + n.id + '"' + (avail ? '' : ' disabled') + '>' +
+                            '<label class="form-check-label" for="node_' + n.id + '">' + n.name + ' (' + n.host + ')' + (avail ? '' : ' - 不可用') + '</label>';
+                        nodesArea.appendChild(div);
+                    });
+                });
+        });
+
+    new bootstrap.Modal(document.getElementById('executeModal')).show();
+}
+
+function submitExecution() {
+    var scriptId = parseInt(document.getElementById('execScriptId').value);
+    var nodeIds = [];
+    document.querySelectorAll('.exec-node-cb:checked').forEach(function(cb) { nodeIds.push(parseInt(cb.value)); });
+    if (nodeIds.length === 0) { alert('请至少选择一个节点'); return; }
+
+    var inputValues = {};
+    document.querySelectorAll('#execParamsArea input[data-param]').forEach(function(inp) {
+        inputValues[inp.dataset.param] = inp.value;
+    });
+
+    var body = {
+        name: document.getElementById('execName').value,
+        script_version: parseInt(document.getElementById('execScriptVersion').value),
+        node_ids: nodeIds,
+        input_values: inputValues,
+        timeout: parseInt(document.getElementById('execTimeout').value) || 300
+    };
+
+    fetch('/legacy/api/custom-scripts/' + scriptId + '/execute', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify(body)
+    })
+    .then(r => r.json())
+    .then(data => {
+        if (data.success) {
+            window.location.href = '/legacy/script-executions/' + data.data.execution_id;
+        } else {
+            alert(data.error || '执行提交失败');
+        }
+    });
+}
+</script>
+{% endblock %}

@@ -1,0 +1,666 @@
+{% extends "base.html" %}
+
+{% block title %}节点管理 - FIO 性能测试平台{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-12">
+        <h1 class="mb-4">节点管理</h1>
+    </div>
+</div>
+
+<div class="row mb-3">
+    <div class="col-md-12">
+        <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addNodeModal">
+            添加节点
+        </button>
+        <button type="button" class="btn btn-outline-info ms-2" id="batchTestBtn" onclick="batchTestConnections()">
+            全部测试
+        </button>
+        <button type="button" class="btn btn-outline-danger ms-2" id="batchDeleteNodesBtn" style="display:none;" onclick="batchDeleteNodes()">
+            删除选中 (<span id="nodeSelectedCount">0</span>)
+        </button>
+    </div>
+</div>
+
+<!-- 批量测试结果 Modal -->
+<div class="modal fade" id="batchTestModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">批量测试结果</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div id="batchTestProgress" class="mb-3">
+                    <div class="spinner-border spinner-border-sm text-primary" role="status"></div>
+                    正在测试所有节点...
+                </div>
+                <div id="batchTestSummary" style="display:none;">
+                    <p><strong>总计:</strong> <span id="batchTotal"></span> | <strong class="text-success">成功:</strong> <span id="batchSuccess"></span> | <strong class="text-danger">失败:</strong> <span id="batchFail"></span></p>
+                </div>
+                <div id="batchTestDetails"></div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">关闭</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-12">
+        <div class="fio-table-wrapper">
+        <table class="table table-striped fio-table">
+            <colgroup>
+                <col style="width: 3%">
+                <col style="width: 4%">
+                <col style="width: 11%">
+                <col style="width: 12%">
+                <col style="width: 5%">
+                <col style="width: 10%">
+                <col style="width: 10%">
+                <col style="width: 10%">
+                <col style="width: 7%">
+                <col style="width: 11%">
+                <col style="width: 17%">
+            </colgroup>
+            <thead>
+                <tr>
+                    <th><input type="checkbox" class="form-check-input" id="selectAllNodes" onclick="toggleSelectAll(this, 'nodeCheck')"></th>
+                    <th>ID</th>
+                    <th>节点名称</th>
+                    <th>主机地址</th>
+                    <th>端口</th>
+                    <th>用户名</th>
+                    <th>认证方式</th>
+                    <th>跳板机</th>
+                    <th>切Root</th>
+                    <th>状态</th>
+                    <th>设备占用</th>
+                    <th>创建时间</th>
+                    <th>操作</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for node in nodes %}
+                <tr data-node-id="{{ node.id }}">
+                    <td><input type="checkbox" class="form-check-input nodeCheck" value="{{ node.id }}"></td>
+                    <td>{{ node.id }}</td>
+                    <td class="truncate col-text" title="{{ node.name }}">{{ node.name }}</td>
+                    <td class="truncate col-text" title="{{ node.host }}">{{ node.host }}</td>
+                    <td>{{ node.port }}</td>
+                    <td class="truncate col-text" title="{{ node.username }}">{{ node.username }}</td>
+                    <td>
+                        {% if node.auth_type == 'key' %}
+                            <span class="fio-badge fio-badge-info">密钥</span>
+                        {% else %}
+                            <span class="fio-badge fio-badge-muted">密码</span>
+                        {% endif %}
+                        {% if node.need_ssh2nano %}
+                            <span class="fio-badge fio-badge-warning">ssh2nano</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if node.jump_host_id %}
+                            {% for jh in jump_hosts if jh.id == node.jump_host_id %}
+                                {{ jh.name }}
+                            {% endfor %}
+                        {% else %}
+                            直连
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if node.root_method == 'su' %}
+                            su - root
+                        {% elif node.root_method == 'sudo' %}
+                            sudo su
+                        {% else %}
+                            不切换
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% set status_map = {'online': '在线', 'offline': '离线', 'unknown': '未知'} %}
+                        <span class="status-dot status-{{ node.ssh_status or 'unknown' }}"
+                              title="最近检查: {{ node.last_ssh_check_at or '未检查' }}&#10;{{ node.last_ssh_error or '' }}">
+                        </span>
+                        {{ status_map.get(node.ssh_status, node.ssh_status or '未知') }}
+                    </td>
+                    <td id="device-occupancy-{{ node.id }}" class="text-muted" style="font-size: 0.85em;">
+                        <span class="spinner-border spinner-border-sm text-secondary" role="status" style="width: 1rem; height: 1rem;"></span>
+                    </td>
+                    <td>{{ node.created_at[:16] if node.created_at else '-' }}</td>
+                    <td>
+                        <div class="fio-action-menu">
+                            <button class="fio-action-btn" onclick="fioToggleMenu(event, this)">⋯</button>
+                            <div class="fio-action-dropdown">
+                                <button onclick="healthCheck({{ node.id }})">健康检查</button>
+                                <button onclick="testConnection({{ node.id }})">测试连接</button>
+                                <button onclick="editNode({{ node.id }})">编辑</button>
+                                <button class="fio-danger-item" onclick="deleteNode({{ node.id }})">删除</button>
+                            </div>
+                        </div>
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="13" class="text-center text-muted">暂无节点，请添加</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        </div>
+    </div>
+</div>
+
+<!-- 添加节点 Modal -->
+<div class="modal fade" id="addNodeModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">添加节点</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST" action="{{ url_for('nodes.nodes_add') }}" enctype="multipart/form-data">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">节点名称</label>
+                        <input type="text" class="form-control" name="name" required placeholder="如: vbs-01">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">主机地址</label>
+                        <input type="text" class="form-control" name="host" required placeholder="如: 192.168.1.100">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">端口</label>
+                        <input type="number" class="form-control" name="port" value="22" required>
+                    </div>
+
+                    <hr>
+                    <h6>SSH 认证</h6>
+
+                    <div class="mb-3">
+                        <label class="form-label">认证方式</label>
+                        <select class="form-select" name="auth_type" id="add_auth_type" onchange="toggleAuthFields('add')">
+                            <option value="password">密码认证</option>
+                            <option value="key">密钥认证</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">用户名</label>
+                        <input type="text" class="form-control" name="username" required placeholder="如: root">
+                    </div>
+                    <div class="mb-3" id="add_password_field">
+                        <label class="form-label">密码</label>
+                        <input type="password" class="form-control" name="password" placeholder="可选">
+                    </div>
+                    <div id="add_key_fields" style="display:none;">
+                        <div class="mb-3">
+                            <label class="form-label">密钥文件</label>
+                            <input type="file" class="form-control" name="key_file">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">密钥密码（可为空）</label>
+                            <input type="password" class="form-control" name="key_passphrase" placeholder="无密码则留空">
+                        </div>
+                    </div>
+
+                    <hr>
+                    <h6>环境配置</h6>
+
+                    <div class="mb-3">
+                        <label class="form-label">跳板机</label>
+                        <select class="form-select" name="jump_host_id">
+                            <option value="">无（直连）</option>
+                            {% for jh in jump_hosts %}
+                            <option value="{{ jh.id }}">{{ jh.name }} ({{ jh.host }})</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="mb-3 form-check">
+                        <input type="checkbox" class="form-check-input" name="need_ssh2nano" id="add_need_ssh2nano" value="1">
+                        <label class="form-check-label" for="add_need_ssh2nano">需要 ssh2nano（AgentVM 环境）</label>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">切 Root 方式</label>
+                        <select class="form-select" name="root_method" id="add_root_method" onchange="toggleRootFields('add')">
+                            <option value="none">不切换（直接用登录用户）</option>
+                            <option value="su">su - root</option>
+                            <option value="sudo">sudo su</option>
+                        </select>
+                    </div>
+                    <div class="mb-3" id="add_root_password_field" style="display:none;">
+                        <label class="form-label" id="add_root_password_label">Root 密码</label>
+                        <input type="password" class="form-control" name="root_password" placeholder="无密码则留空">
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                    <button type="submit" class="btn btn-primary">添加</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- 编辑节点 Modal -->
+<div class="modal fade" id="editNodeModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">编辑节点</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST" action="{{ url_for('nodes.nodes_edit') }}" enctype="multipart/form-data">
+                <input type="hidden" name="node_id" id="edit_node_id">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">节点名称</label>
+                        <input type="text" class="form-control" name="name" id="edit_name" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">主机地址</label>
+                        <input type="text" class="form-control" name="host" id="edit_host" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">端口</label>
+                        <input type="number" class="form-control" name="port" id="edit_port" required>
+                    </div>
+
+                    <hr>
+                    <h6>SSH 认证</h6>
+
+                    <div class="mb-3">
+                        <label class="form-label">认证方式</label>
+                        <select class="form-select" name="auth_type" id="edit_auth_type" onchange="toggleAuthFields('edit')">
+                            <option value="password">密码认证</option>
+                            <option value="key">密钥认证</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">用户名</label>
+                        <input type="text" class="form-control" name="username" id="edit_username" required>
+                    </div>
+                    <div class="mb-3" id="edit_password_field">
+                        <label class="form-label">密码</label>
+                        <input type="password" class="form-control" name="password" placeholder="留空则不修改">
+                    </div>
+                    <div id="edit_key_fields" style="display:none;">
+                        <div class="mb-3">
+                            <label class="form-label">密钥文件（当前: <span id="edit_current_key">无</span>）</label>
+                            <input type="file" class="form-control" name="key_file">
+                            <div class="form-text">不上传新文件则保留原有密钥</div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">密钥密码（可为空）</label>
+                            <input type="password" class="form-control" name="key_passphrase" id="edit_key_passphrase" placeholder="无密码则留空">
+                        </div>
+                    </div>
+
+                    <hr>
+                    <h6>环境配置</h6>
+
+                    <div class="mb-3">
+                        <label class="form-label">跳板机</label>
+                        <select class="form-select" name="jump_host_id" id="edit_jump_host_id">
+                            <option value="">无（直连）</option>
+                            {% for jh in jump_hosts %}
+                            <option value="{{ jh.id }}">{{ jh.name }} ({{ jh.host }})</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="mb-3 form-check">
+                        <input type="checkbox" class="form-check-input" name="need_ssh2nano" id="edit_need_ssh2nano" value="1">
+                        <label class="form-check-label" for="edit_need_ssh2nano">需要 ssh2nano（AgentVM 环境）</label>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">切 Root 方式</label>
+                        <select class="form-select" name="root_method" id="edit_root_method" onchange="toggleRootFields('edit')">
+                            <option value="none">不切换（直接用登录用户）</option>
+                            <option value="su">su - root</option>
+                            <option value="sudo">sudo su</option>
+                        </select>
+                    </div>
+                    <div class="mb-3" id="edit_root_password_field" style="display:none;">
+                        <label class="form-label" id="edit_root_password_label">Root 密码</label>
+                        <input type="password" class="form-control" name="root_password" id="edit_root_password" placeholder="无密码则留空">
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                    <button type="submit" class="btn btn-primary">保存</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_css %}
+<style>
+.status-dot {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    margin-right: 6px;
+}
+.status-online { background-color: #22c55e; }
+.status-offline { background-color: #ef4444; }
+.status-unknown { background-color: #9ca3af; }
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+
+function healthCheck(nodeId) {
+    const btn = event.target;
+    const row = document.querySelector('tr[data-node-id="' + nodeId + '"]');
+    btn.disabled = true;
+    btn.textContent = '检查中...';
+
+    fetch(`/api/nodes/${nodeId}/health_check`, {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'}
+    })
+    .then(r => r.json())
+    .then(data => {
+        btn.textContent = '健康检查';
+        btn.disabled = false;
+
+        if (data.success) {
+            // 更新状态列
+            const statusCell = row.querySelectorAll('td')[8];
+            let statusText = data.ssh_status || 'unknown';
+            const statusMap = {'online': '在线', 'offline': '离线', 'unknown': '未知'};
+            let displayText = statusMap[statusText] || statusText;
+            let title = '最近检查: ' + new Date().toLocaleString();
+            if (data.last_ssh_error) {
+                title += '\n' + data.last_ssh_error;
+            }
+            statusCell.innerHTML = '<span class="status-dot status-' + statusText + '" title="' + title + '"></span> ' + displayText;
+        } else {
+            alert('检查失败: ' + data.message);
+        }
+    })
+    .catch(err => {
+        alert('请求失败: ' + err);
+        btn.textContent = '健康检查';
+        btn.disabled = false;
+    });
+}
+
+const nodesData = {{ nodes|tojson }};
+
+function toggleAuthFields(prefix) {
+    const authType = document.getElementById(prefix + '_auth_type').value;
+    document.getElementById(prefix + '_password_field').style.display = authType === 'password' ? '' : 'none';
+    document.getElementById(prefix + '_key_fields').style.display = authType === 'key' ? '' : 'none';
+}
+
+function toggleRootFields(prefix) {
+    const method = document.getElementById(prefix + '_root_method').value;
+    const field = document.getElementById(prefix + '_root_password_field');
+    const label = document.getElementById(prefix + '_root_password_label');
+    if (method === 'none') {
+        field.style.display = 'none';
+    } else {
+        field.style.display = '';
+        label.textContent = method === 'su' ? 'Root 密码（可为空）' : '用户密码（可为空）';
+    }
+}
+
+function testConnection(nodeId) {
+    const btn = event.target;
+    const row = document.querySelector('tr[data-node-id="' + nodeId + '"]');
+    btn.disabled = true;
+    btn.textContent = '测试中...';
+
+    fetch(`/api/nodes/${nodeId}/test`, {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'}
+    })
+    .then(r => r.json())
+    .then(data => {
+        btn.textContent = '测试连接';
+        btn.disabled = false;
+
+        // 找到状态列（第9列，index 8）并更新
+        const statusCell = row.querySelectorAll('td')[8];
+        if (data.success) {
+            let statusHtml = '<span class="fio-badge fio-badge-success">在线</span>';
+            // 显示 FIO 状态
+            if (data.fio_status) {
+                const fio = data.fio_status;
+                if (fio.action === 'already_installed') {
+                    statusHtml += ' <span class="fio-badge fio-badge-info" title="FIO 已安装">FIO: ' + fio.version + '</span>';
+                } else if (fio.action === 'installed') {
+                    statusHtml += ' <span class="fio-badge fio-badge-success" title="FIO 已自动安装">FIO: 已安装 ' + fio.version + '</span>';
+                } else {
+                    statusHtml += ' <span class="fio-badge fio-badge-warning" title="' + fio.message + '">FIO: 安装失败</span>';
+                }
+            }
+            statusCell.innerHTML = statusHtml;
+        } else {
+            statusCell.innerHTML = '<span class="fio-badge fio-badge-danger">离线</span>';
+            alert('连接失败: ' + data.message);
+        }
+    })
+    .catch(err => {
+        alert('请求失败: ' + err);
+        btn.textContent = '测试连接';
+        btn.disabled = false;
+    });
+}
+
+function batchTestConnections() {
+    const btn = document.getElementById('batchTestBtn');
+    btn.disabled = true;
+    btn.textContent = '测试中...';
+
+    document.getElementById('batchTestProgress').style.display = '';
+    document.getElementById('batchTestSummary').style.display = 'none';
+    document.getElementById('batchTestDetails').innerHTML = '';
+    new bootstrap.Modal(document.getElementById('batchTestModal')).show();
+
+    fetch('/api/nodes/batch_test', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'}
+    })
+    .then(r => r.json())
+    .then(data => {
+        document.getElementById('batchTestProgress').style.display = 'none';
+        document.getElementById('batchTestSummary').style.display = '';
+        document.getElementById('batchTotal').textContent = data.total;
+        document.getElementById('batchSuccess').textContent = data.success_count;
+        document.getElementById('batchFail').textContent = data.fail_count;
+
+        let html = '<ul class="list-group">';
+        data.details.forEach(d => {
+            const cls = d.success ? 'list-group-item-success' : 'list-group-item-danger';
+            const icon = d.success ? '✓' : '✗';
+            const msg = d.message ? ` — ${d.message}` : '';
+            html += `<li class="list-group-item ${cls}">${icon} ${d.name} (${d.host})${msg}</li>`;
+        });
+        html += '</ul>';
+        document.getElementById('batchTestDetails').innerHTML = html;
+
+        btn.disabled = false;
+        btn.textContent = '全部测试';
+        // 刷新页面更新节点状态
+        setTimeout(() => location.reload(), 2000);
+    })
+    .catch(err => {
+        document.getElementById('batchTestProgress').style.display = 'none';
+        document.getElementById('batchTestDetails').innerHTML = `<div class="alert alert-danger">请求失败: ${err}</div>`;
+        btn.disabled = false;
+        btn.textContent = '全部测试';
+    });
+}
+
+function editNode(nodeId) {
+    const node = nodesData.find(n => n.id === nodeId);
+    if (!node) return;
+
+    document.getElementById('edit_node_id').value = node.id;
+    document.getElementById('edit_name').value = node.name;
+    document.getElementById('edit_host').value = node.host;
+    document.getElementById('edit_port').value = node.port;
+    document.getElementById('edit_username').value = node.username;
+
+    // 认证方式
+    document.getElementById('edit_auth_type').value = node.auth_type || 'password';
+    toggleAuthFields('edit');
+
+    // 密钥文件信息
+    if (node.key_file_path) {
+        const parts = node.key_file_path.replace(/\\/g, '/').split('/');
+        document.getElementById('edit_current_key').textContent = parts[parts.length - 1];
+    } else {
+        document.getElementById('edit_current_key').textContent = '无';
+    }
+    document.getElementById('edit_key_passphrase').value = '';
+
+    // ssh2nano
+    document.getElementById('edit_need_ssh2nano').checked = node.need_ssh2nano === 1;
+
+    // 跳板机
+    if (node.jump_host_id) {
+        document.getElementById('edit_jump_host_id').value = node.jump_host_id;
+    } else {
+        document.getElementById('edit_jump_host_id').value = '';
+    }
+
+    // 切 root
+    document.getElementById('edit_root_method').value = node.root_method || 'none';
+    toggleRootFields('edit');
+
+    new bootstrap.Modal(document.getElementById('editNodeModal')).show();
+}
+
+function deleteNode(nodeId) {
+    if (!confirm('确定要删除该节点吗？')) return;
+
+    fetch(`/api/nodes/${nodeId}`, {
+        method: 'DELETE',
+        headers: {'Content-Type': 'application/json'}
+    })
+    .then(r => r.json())
+    .then(data => {
+        if (data.success) {
+            location.reload();
+        } else {
+            alert('删除失败: ' + data.message);
+        }
+    })
+    .catch(err => alert('请求失败: ' + err));
+}
+
+// 全选/反选
+function toggleSelectAll(source, className) {
+    document.querySelectorAll('.' + className).forEach(cb => {
+        cb.checked = source.checked;
+    });
+    updateNodeSelectedCount();
+}
+
+// 监听每个 checkbox 变化
+document.addEventListener('change', function(e) {
+    if (e.target.classList.contains('nodeCheck')) {
+        updateNodeSelectedCount();
+    }
+});
+
+function updateNodeSelectedCount() {
+    const checked = document.querySelectorAll('.nodeCheck:checked');
+    const count = checked.length;
+    document.getElementById('nodeSelectedCount').textContent = count;
+    document.getElementById('batchDeleteNodesBtn').style.display = count > 0 ? '' : 'none';
+    
+    const all = document.querySelectorAll('.nodeCheck');
+    const selectAll = document.getElementById('selectAllNodes');
+    if (selectAll) {
+        selectAll.checked = all.length > 0 && checked.length === all.length;
+        selectAll.indeterminate = checked.length > 0 && checked.length < all.length;
+    }
+}
+
+function batchDeleteNodes() {
+    const checked = document.querySelectorAll('.nodeCheck:checked');
+    const ids = Array.from(checked).map(cb => parseInt(cb.value));
+    
+    if (ids.length === 0) return;
+    if (!confirm(`确定要删除选中的 ${ids.length} 个节点吗？`)) return;
+    
+    fetch('/api/nodes/batch_delete', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ids: ids})
+    })
+    .then(r => r.json())
+    .then(data => {
+        if (data.success) {
+            location.reload();
+        } else {
+            alert('批量删除失败: ' + data.message);
+        }
+    })
+    .catch(err => alert('请求失败: ' + err));
+}
+
+// ===== 设备占用状态显示 =====
+function loadDeviceOccupancy() {
+    fetch('/api/devices/status')
+        .then(r => r.json())
+        .then(data => {
+            // 按 node_id 分组
+            const byNode = {};
+            data.forEach(item => {
+                if (!byNode[item.node_id]) byNode[item.node_id] = [];
+                byNode[item.node_id].push(item);
+            });
+
+            // 更新每个节点的显示
+            for (const nodeId in byNode) {
+                const cell = document.getElementById('device-occupancy-' + nodeId);
+                if (cell) {
+                    const devices = byNode[nodeId];
+                    if (devices.length === 0) {
+                        cell.textContent = '-';
+                    } else {
+                        cell.innerHTML = devices.map(d =>
+                            `<span class="badge bg-warning text-dark" title="Task ${d.task_id}">${d.device}</span>`
+                        ).join(' ');
+                    }
+                }
+            }
+
+            // 填充尚未有占用状态的节点
+            document.querySelectorAll('[id^="device-occupancy-"]').forEach(cell => {
+                if (cell.querySelector('.spinner-border')) {
+                    cell.textContent = '-';
+                }
+            });
+        })
+        .catch(err => {
+            console.error('加载设备占用状态失败:', err);
+            document.querySelectorAll('[id^="device-occupancy-"]').forEach(cell => {
+                cell.textContent = '-';
+            });
+        });
+}
+
+// 页面加载完成后自动刷新设备占用状态
+document.addEventListener('DOMContentLoaded', function() {
+    loadDeviceOccupancy();
+    // 每 30 秒刷新一次
+    setInterval(loadDeviceOccupancy, 30000);
+});
+</script>
+{% endblock %}

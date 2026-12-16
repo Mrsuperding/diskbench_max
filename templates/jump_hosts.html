@@ -1,0 +1,261 @@
+{% extends "base.html" %}
+
+{% block title %}跳板机管理 - FIO 性能测试平台{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-12">
+        <h1 class="mb-4">跳板机管理</h1>
+    </div>
+</div>
+
+<div class="row mb-3">
+    <div class="col-md-12">
+        <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addJumpHostModal">
+            添加跳板机
+        </button>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-12">
+        <div class="fio-table-wrapper">
+        <table class="table table-striped fio-table">
+            <colgroup>
+                <col style="width: 5%">
+                <col style="width: 15%">
+                <col style="width: 15%">
+                <col style="width: 8%">
+                <col style="width: 12%">
+                <col style="width: 10%">
+                <col style="width: 10%">
+                <col style="width: 10%">
+                <col style="width: 15%">
+            </colgroup>
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>名称</th>
+                    <th>地址</th>
+                    <th>端口</th>
+                    <th>用户名</th>
+                    <th>认证方式</th>
+                    <th>状态</th>
+                    <th>关联节点数</th>
+                    <th>操作</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for jh in jump_hosts %}
+                <tr>
+                    <td>{{ jh.id }}</td>
+                    <td class="truncate col-text" title="{{ jh.name }}">{{ jh.name }}</td>
+                    <td class="truncate col-text" title="{{ jh.host }}">{{ jh.host }}</td>
+                    <td>{{ jh.port }}</td>
+                    <td class="truncate col-text" title="{{ jh.username }}">{{ jh.username }}</td>
+                    <td>
+                        {% if jh.auth_type == 'key' %}
+                            <span class="fio-badge fio-badge-info">密钥</span>
+                        {% else %}
+                            <span class="fio-badge fio-badge-muted">密码</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if jh.status == 'online' %}
+                            <span class="fio-badge fio-badge-success">在线</span>
+                        {% elif jh.status == 'offline' %}
+                            <span class="fio-badge fio-badge-danger">离线</span>
+                        {% else %}
+                            <span class="fio-badge fio-badge-muted">未知</span>
+                        {% endif %}
+                    </td>
+                    <td>{{ jh.node_count or 0 }}</td>
+                    <td>
+                        <div class="fio-action-menu">
+                            <button class="fio-action-btn" onclick="fioToggleMenu(event, this)">...</button>
+                            <div class="fio-action-dropdown">
+                                <button onclick="testJumpHost({{ jh.id }})">测试连接</button>
+                                <button onclick="editJumpHost({{ jh.id }})">编辑</button>
+                                <button class="fio-danger-item" onclick="deleteJumpHost({{ jh.id }})">删除</button>
+                            </div>
+                        </div>
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="9" class="text-center text-muted">暂无跳板机，请添加</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        </div>
+    </div>
+</div>
+
+<!-- 添加跳板机 Modal -->
+<div class="modal fade" id="addJumpHostModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">添加跳板机</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST" action="{{ url_for('jump_hosts.jump_host_create') }}">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">名称</label>
+                        <input type="text" class="form-control" name="name" required placeholder="如: jump-01">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">地址</label>
+                        <input type="text" class="form-control" name="host" required placeholder="如: 100.93.54.238">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">端口</label>
+                        <input type="number" class="form-control" name="port" value="22" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">用户名</label>
+                        <input type="text" class="form-control" name="username" required placeholder="如: root">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">密码</label>
+                        <input type="password" class="form-control" name="password" placeholder="可选">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">描述</label>
+                        <textarea class="form-control" name="description" rows="2" placeholder="可选"></textarea>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">最大并发会话数</label>
+                        <input type="number" class="form-control" name="max_concurrent_sessions" value="20">
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                    <button type="submit" class="btn btn-primary">添加</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- 编辑跳板机 Modal -->
+<div class="modal fade" id="editJumpHostModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">编辑跳板机</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST" action="" id="editJumpHostForm">
+                <input type="hidden" name="jump_host_id" id="edit_jh_id">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">名称</label>
+                        <input type="text" class="form-control" name="name" id="edit_jh_name" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">地址</label>
+                        <input type="text" class="form-control" name="host" id="edit_jh_host" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">端口</label>
+                        <input type="number" class="form-control" name="port" id="edit_jh_port" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">用户名</label>
+                        <input type="text" class="form-control" name="username" id="edit_jh_username" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">密码（留空则不修改）</label>
+                        <input type="password" class="form-control" name="password" placeholder="留空则不修改">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">描述</label>
+                        <textarea class="form-control" name="description" id="edit_jh_description" rows="2"></textarea>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">最大并发会话数</label>
+                        <input type="number" class="form-control" name="max_concurrent_sessions" id="edit_jh_max_concurrent_sessions">
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                    <button type="submit" class="btn btn-primary">保存</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+
+const jumpHostsData = {{ jump_hosts|tojson }};
+
+function testJumpHost(jhId) {
+    const btn = event.target;
+    btn.disabled = true;
+    btn.textContent = '测试中...';
+
+    fetch(`/jump_hosts/${jhId}/test`, {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'}
+    })
+    .then(r => r.json())
+    .then(data => {
+        btn.disabled = false;
+        if (data.success) {
+            alert('连接成功');
+            location.reload();
+        } else {
+            alert('连接失败: ' + data.message);
+        }
+    })
+    .catch(err => {
+        alert('请求失败: ' + err);
+        btn.disabled = false;
+    });
+}
+
+function editJumpHost(jhId) {
+    const jh = jumpHostsData.find(j => j.id === jhId);
+    if (!jh) return;
+
+    document.getElementById('edit_jh_id').value = jh.id;
+    document.getElementById('edit_jh_name').value = jh.name;
+    document.getElementById('edit_jh_host').value = jh.host;
+    document.getElementById('edit_jh_port').value = jh.port;
+    document.getElementById('edit_jh_username').value = jh.username;
+    document.getElementById('edit_jh_description').value = jh.description || '';
+    document.getElementById('edit_jh_max_concurrent_sessions').value = jh.max_concurrent_sessions || 20;
+
+    // 设置表单 action
+    document.getElementById('editJumpHostForm').action = `/jump_hosts/${jhId}/update`;
+
+    new bootstrap.Modal(document.getElementById('editJumpHostModal')).show();
+}
+
+function deleteJumpHost(jhId) {
+    if (!confirm('确定要删除该跳板机吗？如果有关联节点将无法删除。')) return;
+
+    fetch(`/jump_hosts/${jhId}/delete`, {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'}
+    })
+    .then(r => {
+        if (r.redirected) {
+            location.reload();
+        } else {
+            return r.text().then(text => { throw new Error(text); });
+        }
+    })
+    .catch(err => {
+        alert('删除失败: ' + err);
+    });
+}
+</script>
+{% endblock %}

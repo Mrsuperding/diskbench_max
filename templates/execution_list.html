@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}脚本执行列表 - FIO 性能测试平台{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h4 class="mb-0">脚本执行列表</h4>
+    <a href="{{ url_for('custom_scripts.script_list_page') }}" class="btn btn-outline-secondary btn-sm">返回脚本列表</a>
+</div>
+
+<div class="card mb-3">
+    <div class="card-body">
+        <form method="get" class="row g-2 align-items-end">
+            <div class="col-auto">
+                <label class="form-label small">状态</label>
+                <select name="status" class="form-select form-select-sm">
+                    <option value="">全部</option>
+                    <option value="pending" {% if current_status == 'pending' %}selected{% endif %}>待执行</option>
+                    <option value="running" {% if current_status == 'running' %}selected{% endif %}>执行中</option>
+                    <option value="completed" {% if current_status == 'completed' %}selected{% endif %}>已完成</option>
+                    <option value="failed" {% if current_status == 'failed' %}selected{% endif %}>失败</option>
+                    <option value="timeout" {% if current_status == 'timeout' %}selected{% endif %}>超时</option>
+                    <option value="partial_failed" {% if current_status == 'partial_failed' %}selected{% endif %}>部分失败</option>
+                    <option value="cancelled" {% if current_status == 'cancelled' %}selected{% endif %}>已取消</option>
+                </select>
+            </div>
+            <div class="col-auto"><button type="submit" class="btn btn-sm btn-primary">筛选</button></div>
+        </form>
+    </div>
+</div>
+
+<div class="table-responsive">
+    <table class="table table-hover align-middle">
+        <thead><tr><th>执行名称</th><th>脚本版本</th><th>状态</th><th>节点数</th><th>开始时间</th><th>操作</th></tr></thead>
+        <tbody>
+        {% for e in executions %}
+        <tr>
+            <td>{{ e.name }}</td>
+            <td>v{{ e.script_version }}</td>
+            <td>
+                {% set status_colors = {'completed':'success','failed':'danger','timeout':'warning','running':'primary','pending':'secondary','partial_failed':'warning','cancelled':'secondary','collect_failed':'info'} %}
+                <span class="badge bg-{{ status_colors.get(e.status, 'secondary') }}">{{ e.status }}</span>
+            </td>
+            <td>-</td>
+            <td>{{ e.started_at or e.created_at or '-' }}</td>
+            <td><a href="{{ url_for('custom_scripts.execution_detail_page', execution_id=e.id) }}" class="btn btn-sm btn-outline-info">详情</a></td>
+        </tr>
+        {% endfor %}
+        {% if not executions %}
+        <tr><td colspan="6" class="text-center text-muted py-4">暂无执行记录</td></tr>
+        {% endif %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

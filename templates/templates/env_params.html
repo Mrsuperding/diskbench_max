@@ -1,0 +1,310 @@
+{% extends "base.html" %}
+{% block title %}环境参数表管理 - FIO 性能测试平台{% endblock %}
+
+{% block extra_css %}
+<style>
+.env-main { display: flex; gap: 16px; min-height: 600px; }
+.env-left { width: 300px; flex-shrink: 0; }
+.env-right { flex: 1; min-width: 0; }
+.env-type-item { cursor: pointer; transition: background .15s; }
+.env-type-item:hover { background: #e7f1ff; }
+.env-type-item.active { background: #0d6efd; color: #fff; }
+.env-type-item.active .text-muted { color: rgba(255,255,255,.8) !important; }
+.env-cat-nav .list-group-item { cursor: pointer; border: none; border-bottom: 1px solid #eee; }
+.env-cat-nav .list-group-item.active { background: #0d6efd; color: #fff; }
+.badge-formula { background: #6f42c1; }
+.badge-conditional { background: #fd7e14; }
+.badge-fixed { background: #198754; }
+.diff-row { background: #fff3cd; }
+.env-param-value { font-family: monospace; word-break: break-all; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h4 class="mb-0">环境参数表管理</h4>
+    <div>
+        <input type="file" id="excelFile" accept=".xlsx" class="d-none" onchange="doImport()">
+        <button class="btn btn-primary btn-sm" onclick="document.getElementById('excelFile').click()">导入 Excel</button>
+        <button class="btn btn-outline-secondary btn-sm" onclick="showCompareModal()">跨环境对比</button>
+        <button class="btn btn-outline-secondary btn-sm" onclick="showSearchBox()">参数搜索</button>
+        <button class="btn btn-outline-secondary btn-sm" onclick="showChanges()">变更历史</button>
+        <button class="btn btn-outline-success btn-sm" onclick="showAddTypeModal()">新增类型</button>
+    </div>
+</div>
+
+<div id="importResult" class="alert d-none"></div>
+
+<div class="env-main">
+    <div class="env-left">
+        <div class="card">
+            <div class="card-header py-2"><small class="fw-bold">环境类型列表</small></div>
+            <div class="list-group list-group-flush" id="typeList">
+                <div class="text-center text-muted py-3"><small>暂无数据，请导入 Excel</small></div>
+            </div>
+        </div>
+    </div>
+    <div class="env-right">
+        <div class="card">
+            <div class="card-header py-2 d-flex justify-content-between align-items-center">
+                <small class="fw-bold" id="paramTitle">参数配置</small>
+                <span id="typeRuleBadge" class="badge bg-info d-none"></span>
+            </div>
+            <div class="card-body p-0">
+                <div id="paramContent" class="p-3 text-center text-muted"><small>请从左侧选择环境类型</small></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 新增环境类型弹窗 -->
+<div class="modal fade" id="addTypeModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header py-2"><h6 class="modal-title">新增环境类型</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+            <div class="modal-body">
+                <div class="mb-2"><label class="form-label">类型名称</label><input type="text" class="form-control" id="newTypeName" placeholder="如 HCS-NVMe-200GE"></div>
+                <div class="mb-2"><label class="form-label">匹配条件描述</label><input type="text" class="form-control" id="newTypeRuleDesc" placeholder="如 网卡速率=200GE&磁盘类型=NVMe"></div>
+            </div>
+            <div class="modal-footer py-1"><button class="btn btn-primary btn-sm" onclick="createType()">创建</button></div>
+        </div>
+    </div>
+</div>
+
+<!-- 跨环境对比弹窗 -->
+<div class="modal fade" id="compareModal" tabindex="-1">
+    <div class="modal-dialog modal-xl">
+        <div class="modal-content">
+            <div class="modal-header py-2"><h6 class="modal-title">跨环境对比</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+            <div class="modal-body">
+                <div id="compareSelect" class="mb-2"></div>
+                <button class="btn btn-primary btn-sm mb-2" onclick="doCompare()">对比</button>
+                <div id="compareResult" class="table-responsive"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 搜索框 -->
+<div class="modal fade" id="searchModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header py-2"><h6 class="modal-title">参数搜索</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+            <div class="modal-body">
+                <div class="input-group mb-2"><input type="text" class="form-control" id="searchKeyword" placeholder="输入参数名关键字" onkeyup="if(event.key==='Enter')doSearch()"><button class="btn btn-primary" onclick="doSearch()">搜索</button></div>
+                <div id="searchResult"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 变更历史弹窗 -->
+<div class="modal fade" id="changesModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header py-2"><h6 class="modal-title">变更历史</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+            <div class="modal-body"><div id="changesContent" class="table-responsive"></div></div>
+        </div>
+    </div>
+</div>
+
+<!-- 编辑参数弹窗 -->
+<div class="modal fade" id="editItemModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header py-2"><h6 class="modal-title">编辑参数</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+            <div class="modal-body">
+                <div class="mb-2"><label class="form-label">参数名</label><input type="text" class="form-control" id="editParamName" disabled></div>
+                <div class="mb-2"><label class="form-label">参数值</label><input type="text" class="form-control" id="editParamValue"></div>
+                <div class="mb-2" id="editCondGroup" style="display:none"><label class="form-label">条件表达式</label><input type="text" class="form-control" id="editCondExpr"><label class="form-label mt-1">默认值</label><input type="text" class="form-control" id="editDefaultValue"></div>
+            </div>
+            <div class="modal-footer py-1"><button class="btn btn-primary btn-sm" onclick="saveItem()">保存</button></div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let currentTypeId = null;
+let allTypes = [];
+
+async function api(url, opts={}) {
+    const r = await fetch(url, {...opts, headers: {'Content-Type':'application/json', ...(opts.headers||{})}});
+    return r.json();
+}
+
+async function loadTypes() {
+    const d = await api('/api/env-params/types');
+    if (!d.success) return;
+    allTypes = d.types || [];
+    const el = document.getElementById('typeList');
+    if (!allTypes.length) { el.innerHTML = '<div class="text-center text-muted py-3"><small>暂无数据，请导入 Excel</small></div>'; return; }
+    el.innerHTML = allTypes.map(t => `
+        <div class="list-group-item env-type-item py-2 px-3" onclick="selectType(${t.id})">
+            <div class="d-flex justify-content-between align-items-start">
+                <div style="font-size:.85rem;font-weight:600">${t.name}</div>
+            </div>
+            <div class="text-muted" style="font-size:.7rem">${t.item_count||0} 参数 · ${t.conditional_count||0} 条件 · ${t.formula_count||0} 公式</div>
+            <div class="text-muted" style="font-size:.65rem">${t.rule_description||''}</div>
+        </div>
+    `).join('');
+}
+
+async function selectType(typeId) {
+    currentTypeId = typeId;
+    document.querySelectorAll('.env-type-item').forEach(e => e.classList.remove('active'));
+    event.currentTarget.classList.add('active');
+    const d = await api(`/api/env-params/types/${typeId}/items`);
+    if (!d.success) return;
+    document.getElementById('paramTitle').textContent = `${d.env_type.name} - 参数配置`;
+    const cats = d.categories || [];
+    const leftNav = cats.map((c, i) => `<div class="list-group-item py-1 px-2 ${i===0?'active':''}" style="font-size:.8rem" onclick="switchCat(this,'${c.category}')">${c.category}</div>`).join('');
+    const rightContent = renderParams(cats.length ? cats[0].items : []);
+    document.getElementById('paramContent').innerHTML = `
+        <div class="d-flex" style="min-height:400px">
+            <div class="env-cat-nav" style="width:180px;flex-shrink:0;border-right:1px solid #eee">${leftNav}</div>
+            <div class="flex-fill ps-3" id="catParams">${rightContent}</div>
+        </div>`;
+}
+
+function switchCat(el, cat) {
+    document.querySelectorAll('.env-cat-nav .list-group-item').forEach(e => e.classList.remove('active'));
+    el.classList.add('active');
+    const catData = allTypes.find(t => t.id === currentTypeId);
+    loadCatParams(cat);
+}
+
+async function loadCatParams(cat) {
+    const d = await api(`/api/env-params/types/${currentTypeId}/items?category=${encodeURIComponent(cat)}`);
+    if (!d.success) return;
+    const items = (d.categories[0] || {items:[]}).items;
+    document.getElementById('catParams').innerHTML = renderParams(items);
+}
+
+function renderParams(items) {
+    if (!items || !items.length) return '<div class="text-muted py-3"><small>无参数</small></div>';
+    return '<table class="table table-sm mb-0"><thead><tr><th>参数名</th><th>值</th><th>类型</th><th>操作</th></tr></thead><tbody>' +
+        items.map(it => {
+            let badge = '';
+            if (it.value_type === 'conditional') badge = '<span class="badge badge-conditional">条件取值</span>';
+            else if (it.value_type === 'formula') badge = '<span class="badge badge-formula">公式</span>';
+            else badge = '<span class="badge badge-fixed">固定值</span>';
+            let valHtml = `<span class="env-param-value">${it.param_value||''}</span>`;
+            if (it.value_type === 'conditional' && it.condition_expr)
+                valHtml += `<div class="text-muted" style="font-size:.7rem">条件: ${it.condition_expr} | 默认: ${it.default_value||''}</div>`;
+            return `<tr><td style="font-size:.75rem">${it.param_name}</td><td style="font-size:.75rem">${valHtml}</td><td>${badge}</td><td><button class="btn btn-outline-primary btn-sm py-0 px-1" style="font-size:.7rem" onclick="editItem(${it.id})">编辑</button></td></tr>`;
+        }).join('') + '</tbody></table>';
+}
+
+function editItem(itemId) {
+    const params = document.querySelectorAll('#catParams tbody tr');
+}
+
+async function doImport() {
+    const file = document.getElementById('excelFile').files[0];
+    if (!file) return;
+    const fd = new FormData();
+    fd.append('file', file);
+    fd.append('operator', 'web_user');
+    const r = await fetch('/api/env-params/import', {method:'POST', body: fd});
+    const d = await r.json();
+    const el = document.getElementById('importResult');
+    el.classList.remove('d-none', 'alert-success', 'alert-danger');
+    if (d.success) {
+        el.classList.add('alert-success');
+        const res = d.result;
+        el.innerHTML = `导入成功：新增 ${res.new_env_types} 类型，更新 ${res.updated_env_types} 类型，新增 ${res.new_items} 参数，更新 ${res.updated_items} 参数${res.skipped_cells ? '，跳过 ' + res.skipped_cells + ' 格式异常单元格' : ''}`;
+        loadTypes();
+    } else {
+        el.classList.add('alert-danger');
+        el.textContent = '导入失败：' + (d.error || '未知错误');
+    }
+}
+
+function showAddTypeModal() { new bootstrap.Modal(document.getElementById('addTypeModal')).show(); }
+
+async function createType() {
+    const name = document.getElementById('newTypeName').value.trim();
+    const desc = document.getElementById('newTypeRuleDesc').value.trim();
+    if (!name) { alert('请输入类型名称'); return; }
+    const d = await api('/api/env-params/types', {method:'POST', body:JSON.stringify({name, match_rule_description:desc})});
+    if (d.success) { bootstrap.Modal.getInstance(document.getElementById('addTypeModal')).hide(); loadTypes(); }
+    else alert(d.error || '创建失败');
+}
+
+function showCompareModal() {
+    if (!allTypes.length) { alert('请先导入环境类型'); return; }
+    document.getElementById('compareSelect').innerHTML = allTypes.map(t =>
+        `<div class="form-check"><input class="form-check-input compare-cb" type="checkbox" value="${t.id}"><label class="form-check-label">${t.name}</label></div>`).join('');
+    document.getElementById('compareResult').innerHTML = '';
+    new bootstrap.Modal(document.getElementById('compareModal')).show();
+}
+
+async function doCompare() {
+    const ids = [...document.querySelectorAll('.compare-cb:checked')].map(cb => parseInt(cb.value));
+    if (ids.length < 2) { alert('请至少选择 2 个环境类型'); return; }
+    const d = await api('/api/env-params/compare', {method:'POST', body:JSON.stringify({type_ids:ids})});
+    if (!d.success) { alert(d.error); return; }
+    const c = d.comparison;
+    let html = `<table class="table table-sm table-bordered"><thead><tr><th>大类</th><th>参数名</th>${c.env_types.map(n=>`<th>${n}</th>`).join('')}</tr></thead><tbody>`;
+    c.rows.forEach(r => { html += `<tr class="${r.is_different?'diff-row':''}"><td style="font-size:.75rem">${r.category}</td><td style="font-size:.75rem">${r.param_name}</td>${r.values.map(v=>`<td style="font-size:.75rem">${v||'<span class="text-muted">-</span>'}</td>`).join('')}</tr>`; });
+    html += '</tbody></table>';
+    document.getElementById('compareResult').innerHTML = html;
+}
+
+function showSearchBox() { new bootstrap.Modal(document.getElementById('searchModal')).show(); }
+
+async function doSearch() {
+    const kw = document.getElementById('searchKeyword').value.trim();
+    if (!kw) return;
+    const d = await api(`/api/env-params/search?keyword=${encodeURIComponent(kw)}`);
+    if (!d.success) return;
+    const el = document.getElementById('searchResult');
+    if (!d.results.length) { el.innerHTML = '<div class="text-muted py-2"><small>无匹配结果</small></div>'; return; }
+    el.innerHTML = '<table class="table table-sm"><thead><tr><th>环境类型</th><th>大类</th><th>参数名</th><th>值</th><th>类型</th></tr></thead><tbody>' +
+        d.results.map(r => `<tr><td style="font-size:.75rem">${r.env_type_name}</td><td style="font-size:.75rem">${r.category}</td><td style="font-size:.75rem">${r.param_name}</td><td style="font-size:.75rem">${r.param_value||''}</td><td style="font-size:.7rem">${r.value_type}</td></tr>`).join('') + '</tbody></table>';
+}
+
+async function showChanges() {
+    const d = await api('/api/env-params/changes?page=1&page_size=50');
+    if (!d.success) return;
+    const el = document.getElementById('changesContent');
+    if (!d.changes.length) { el.innerHTML = '<div class="text-muted py-2"><small>无变更记录</small></div>'; new bootstrap.Modal(document.getElementById('changesModal')).show(); return; }
+    el.innerHTML = '<table class="table table-sm"><thead><tr><th>环境类型</th><th>参数</th><th>类型</th><th>原值</th><th>新值</th><th>操作人</th><th>时间</th></tr></thead><tbody>' +
+        d.changes.map(c => `<tr><td style="font-size:.75rem">${c.env_type_name}</td><td style="font-size:.75rem">${c.param_name||'-'}</td><td style="font-size:.7rem">${c.change_type}</td><td style="font-size:.7rem">${c.old_value||'-'}</td><td style="font-size:.7rem">${c.new_value||'-'}</td><td style="font-size:.75rem">${c.operator}</td><td style="font-size:.7rem">${c.created_at}</td></tr>`).join('') + '</tbody></table>';
+    new bootstrap.Modal(document.getElementById('changesModal')).show();
+}
+
+let editItemId = null;
+async function editItem(itemId) {
+    editItemId = itemId;
+    const d = await api(`/api/env-params/types/${currentTypeId}/items`);
+    if (!d.success) return;
+    let item = null;
+    for (const c of d.categories) { item = c.items.find(i => i.id === itemId); if (item) break; }
+    if (!item) return;
+    document.getElementById('editParamName').value = item.param_name;
+    document.getElementById('editParamValue').value = item.param_value || '';
+    document.getElementById('editCondExpr').value = item.condition_expr || '';
+    document.getElementById('editDefaultValue').value = item.default_value || '';
+    document.getElementById('editCondGroup').style.display = item.value_type === 'conditional' ? 'block' : 'none';
+    new bootstrap.Modal(document.getElementById('editItemModal')).show();
+}
+
+async function saveItem() {
+    const paramValue = document.getElementById('editParamValue').value.trim();
+    if (!paramValue) { alert('参数值不能为空'); return; }
+    const d = await api(`/api/env-params/items/${editItemId}`, {method:'PUT', body:JSON.stringify({
+        param_value: paramValue,
+        condition_expr: document.getElementById('editCondExpr').value || null,
+        default_value: document.getElementById('editDefaultValue').value || null,
+        operator: 'web_user'
+    })});
+    if (d.success) { bootstrap.Modal.getInstance(document.getElementById('editItemModal')).hide(); selectType(currentTypeId); }
+    else alert(d.error || '保存失败');
+}
+
+loadTypes();
+</script>
+{% endblock %}

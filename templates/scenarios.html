@@ -1,0 +1,655 @@
+{% extends "base.html" %}
+
+{% block title %}场景管理 - FIO 性能测试平台{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-12">
+        <h1 class="mb-4">场景管理</h1>
+    </div>
+</div>
+
+<div class="row mb-3">
+    <div class="col-md-12">
+        <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addScenarioModal">
+            添加场景
+        </button>
+        <button type="button" class="btn btn-outline-danger ms-2" id="batchDeleteScenariosBtn" style="display:none;" onclick="batchDeleteScenarios()">
+            删除选中 (<span id="scenarioSelectedCount">0</span>)
+        </button>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-12">
+        <div class="fio-table-wrapper" style="overflow-x: auto; -webkit-overflow-scrolling: touch;">
+        <table class="table table-striped fio-table scenarios-table" style="min-width: 1200px;">
+            <colgroup>
+                <col style="width: 3%">   <!-- checkbox -->
+                <col style="width: 4%">   <!-- ID -->
+                <col style="width: 13%">  <!-- 场景名称 -->
+                <col style="width: 15%">  <!-- 描述 -->
+                <col style="width: 10%">  <!-- 块大小 -->
+                <col style="width: 12%">  <!-- 读写模式 -->
+                <col style="width: 8%">   <!-- 队列深度 -->
+                <col style="width: 6%">   <!-- 并发Jobs -->
+                <col style="width: 6%">   <!-- 运行时长 -->
+                <col style="width: 14%">  <!-- 测试模型 -->
+                <col style="width: 11%">  <!-- 操作 -->
+            </colgroup>
+            <thead>
+                <tr>
+                    <th><input type="checkbox" class="form-check-input" id="selectAllScenarios" onclick="toggleSelectAll(this, 'scenarioCheck')"></th>
+                    <th>ID</th>
+                    <th>场景名称</th>
+                    <th>描述</th>
+                    <th>块大小</th>
+                    <th>读写模式</th>
+                    <th>队列深度</th>
+                    <th>并发Jobs</th>
+                    <th>运行时长</th>
+                    <th>测试模型</th>
+                    <th>操作</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for scenario in scenarios %}
+                <tr>
+                    <td><input type="checkbox" class="form-check-input scenarioCheck" value="{{ scenario.id }}"></td>
+                    <td>{{ scenario.id }}</td>
+                    <td class="truncate col-text" title="{{ scenario.name }}">{{ scenario.name }}</td>
+                    <td class="truncate col-text" title="{{ scenario.description or '' }}">{{ scenario.description or '-' }}</td>
+                    <td class="cell-truncate" title="{{ scenario.bs }}">
+                        {{ scenario.bs }}
+                    </td>
+                    <td class="cell-truncate" title="{% for r in scenario.rw.split(',') %}{{ r.strip() }}{% if r.strip() == 'randrw' %} ({{ scenario.rwmixread|default(70) }}R){% endif %}{% if not loop.last %}, {% endif %}{% endfor %}">
+                        {{ scenario.rw }}
+                    </td>
+                    <td class="cell-truncate" title="{{ scenario.iodepth|string|replace(' ', '') }}">
+                        {{ scenario.iodepth }}
+                    </td>
+                    <td class="col-num">{{ scenario.numjobs }}</td>
+                    <td class="col-num">{{ scenario.runtime }}s</td>
+                    <td class="cell-truncate" title="{{ scenario.test_model }}{% if scenario.precondition and scenario.precondition > 0 %} 预写{% endif %}{% if scenario.warmup_rounds and scenario.warmup_rounds > 0 %} 预热×{{ scenario.warmup_rounds }}{% endif %}">
+                        {% if scenario.test_model == 'single_vol' %}
+                            <span class="fio-badge fio-badge-info">单卷</span>
+                        {% elif scenario.test_model == 'single_vbs' %}
+                            <span class="fio-badge fio-badge-primary">单VBS多卷</span>
+                        {% elif scenario.test_model == 'multi_vbs' %}
+                            <span class="fio-badge fio-badge-success">多VBS多卷</span>
+                        {% else %}
+                            {{ scenario.test_model }}
+                        {% endif %}
+                        {% if scenario.precondition and scenario.precondition > 0 %}
+                            <span class="tag" style="background:#fef3c7;color:#92400e;" title="预写满盘">预写</span>
+                        {% endif %}
+                        {% if scenario.warmup_rounds and scenario.warmup_rounds > 0 %}
+                            <span class="tag" style="background:#dbeafe;color:#1e40af;" title="预热 {{ scenario.warmup_rounds }} 轮">
+                                预热×{{ scenario.warmup_rounds }}
+                            </span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <div class="fio-action-menu">
+                            <button class="fio-action-btn" onclick="fioToggleMenu(event, this)">⋯</button>
+                            <div class="fio-action-dropdown">
+                                <button onclick="editScenario({{ scenario.id }})">编辑</button>
+                                <button class="fio-danger-item" onclick="deleteScenario({{ scenario.id }})">删除</button>
+                            </div>
+                        </div>
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="11" class="text-center text-muted">暂无场景</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        </div>
+    </div>
+</div>
+
+<!-- 添加场景 Modal -->
+<div class="modal fade" id="addScenarioModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">添加场景</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST" action="{{ url_for('scenarios.scenarios_add') }}">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">场景名称</label>
+                        <input type="text" class="form-control" name="name" required placeholder="如: 4k_randwrite_qd1">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">描述</label>
+                        <input type="text" class="form-control" name="description" placeholder="如: 4K单队列随机写">
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label">块大小 (bs)</label>
+                                <input type="text" class="form-control" name="bs" value="4k" required>
+                                <div class="mt-1">
+                                    <small class="text-muted">常用: </small>
+                                    <span class="badge bg-light text-dark border" style="cursor:pointer;"
+                                          onclick="var input=this.closest('.mb-3').querySelector('input'); input.value='4k'; input.dispatchEvent(new Event('input'));">4k</span>
+                                    <span class="badge bg-light text-dark border" style="cursor:pointer;"
+                                          onclick="var input=this.closest('.mb-3').querySelector('input'); input.value='8k'; input.dispatchEvent(new Event('input'));">8k</span>
+                                    <span class="badge bg-light text-dark border" style="cursor:pointer;"
+                                          onclick="var input=this.closest('.mb-3').querySelector('input'); input.value='4k,8k,16k'; input.dispatchEvent(new Event('input'));">4k,8k,16k</span>
+                                    <span class="badge bg-light text-dark border" style="cursor:pointer;"
+                                          onclick="var input=this.closest('.mb-3').querySelector('input'); input.value='1024k'; input.dispatchEvent(new Event('input'));">1M</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label">读写模式 (rw) <small class="text-muted">可多选</small></label>
+                                <div class="rw-checkbox-group">
+                                    <div class="form-check form-check-inline">
+                                        <input class="form-check-input rw-check" type="checkbox" name="rw" value="randread" id="add_rw_randread" checked>
+                                        <label class="form-check-label" for="add_rw_randread">随机读</label>
+                                    </div>
+                                    <div class="form-check form-check-inline">
+                                        <input class="form-check-input rw-check" type="checkbox" name="rw" value="randwrite" id="add_rw_randwrite">
+                                        <label class="form-check-label" for="add_rw_randwrite">随机写</label>
+                                    </div>
+                                    <div class="form-check form-check-inline">
+                                        <input class="form-check-input rw-check" type="checkbox" name="rw" value="read" id="add_rw_read">
+                                        <label class="form-check-label" for="add_rw_read">顺序读</label>
+                                    </div>
+                                    <div class="form-check form-check-inline">
+                                        <input class="form-check-input rw-check" type="checkbox" name="rw" value="write" id="add_rw_write">
+                                        <label class="form-check-label" for="add_rw_write">顺序写</label>
+                                    </div>
+                                    <div class="form-check form-check-inline">
+                                        <input class="form-check-input rw-check" type="checkbox" name="rw" value="randrw" id="add_rw_randrw">
+                                        <label class="form-check-label" for="add_rw_randrw">混合读写</label>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="mb-3" id="rwmixreadGroup">
+                        <label class="form-label">
+                            读写比例 (rwmixread)
+                            <small class="text-muted">仅混合读写模式生效</small>
+                        </label>
+                        <div class="input-group" style="max-width:200px;">
+                            <input type="number" class="form-control" name="rwmixread"
+                                   value="70" min="0" max="100">
+                            <span class="input-group-text">% 读</span>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label">队列深度 (iodepth)</label>
+                                <input type="text" class="form-control" name="iodepth" value="1" placeholder="支持多值: 1,32,128" required>
+                                <div class="mt-1">
+                                    <small class="text-muted">常用: </small>
+                                    <span class="badge bg-light text-dark border" style="cursor:pointer;"
+                                          onclick="var input=this.closest('.mb-3').querySelector('input'); input.value='1'; input.dispatchEvent(new Event('input'));">1</span>
+                                    <span class="badge bg-light text-dark border" style="cursor:pointer;"
+                                          onclick="var input=this.closest('.mb-3').querySelector('input'); input.value='1,32,128'; input.dispatchEvent(new Event('input'));">1,32,128</span>
+                                    <span class="badge bg-light text-dark border" style="cursor:pointer;"
+                                          onclick="var input=this.closest('.mb-3').querySelector('input'); input.value='1,4,16,64,128,256'; input.dispatchEvent(new Event('input'));">递增压力</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label">并发Jobs (numjobs)</label>
+                                <input type="number" class="form-control" name="numjobs" value="1" required>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">运行时长</label>
+                        <div class="input-group" style="max-width:250px;">
+                            <input type="number" class="form-control" name="runtime" value="60" required>
+                            <select class="form-control" name="runtime_unit" style="max-width:80px;">
+                                <option value="s" selected>秒</option>
+                                <option value="m">分钟</option>
+                                <option value="h">小时</option>
+                            </select>
+                        </div>
+                    </div>
+                    <hr>
+                    <div class="mb-2">
+                        <a data-bs-toggle="collapse" href="#advancedOpts"
+                           class="text-decoration-none small text-muted">
+                            ▶ 高级选项（预写/预热）
+                        </a>
+                    </div>
+                    <div class="collapse" id="advancedOpts">
+                        <div class="row mb-3">
+                            <div class="col-md-4">
+                                <label class="form-label">预写满盘</label>
+                                <select class="form-control" name="precondition">
+                                    <option value="0" selected>关闭</option>
+                                    <option value="1">顺序写满 (write)</option>
+                                    <option value="2">随机写满 (randwrite)</option>
+                                </select>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">预写轮数</label>
+                                <input type="number" class="form-control"
+                                       name="precondition_passes" value="1" min="1" max="5">
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">预热轮数</label>
+                                <input type="number" class="form-control"
+                                       name="warmup_rounds" value="0" min="0" max="10">
+                            </div>
+                        </div>
+                        <div class="small text-muted mb-2" style="line-height:1.8;">
+                            <strong>预写满盘：</strong>正式测试前用 1M 块大小、32 队列深度写满整盘，
+                            确保 SSD GC/均衡已充分触发，测出真实性能。轮数建议 ≥2。<br>
+                            <strong>预热：</strong>用与正式测试完全相同的参数跑 N 轮，结果丢弃不入库，
+                            让缓存和 IO 路径进入稳态后再开始正式采集。
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">额外参数</label>
+                        <input type="text" class="form-control" name="extra_opts" placeholder="如: --refill_buffers">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">测试模型</label>
+                        <select class="form-control" name="test_model" required>
+                            <option value="single_vol">single_vol - 单卷</option>
+                            <option value="single_vbs">single_vbs - 单VBS多卷</option>
+                            <option value="multi_vbs">multi_vbs - 多VBS多卷</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <div id="matrixPreview" style="display:none;margin-right:auto;">
+                        <span class="fio-badge fio-badge-info">
+                            矩阵模式: 将生成 <strong><span id="previewCount">0</span></strong> 个子任务
+                        </span>
+                    </div>
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                    <button type="submit" class="btn btn-primary">添加</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- 编辑场景 Modal -->
+<div class="modal fade" id="editScenarioModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">编辑场景</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST" action="{{ url_for('scenarios.scenarios_edit') }}">
+                <input type="hidden" name="scenario_id" id="edit_scenario_id">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">场景名称</label>
+                        <input type="text" class="form-control" name="name" id="edit_name" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">描述</label>
+                        <input type="text" class="form-control" name="description" id="edit_description" placeholder="如: 4K单队列随机写">
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label">块大小 (bs)</label>
+                                <input type="text" class="form-control" name="bs" id="edit_bs" required>
+                                <div class="mt-1">
+                                    <small class="text-muted">常用: </small>
+                                    <span class="badge bg-light text-dark border" style="cursor:pointer;"
+                                          onclick="var input=this.closest('.mb-3').querySelector('input'); input.value='4k'; input.dispatchEvent(new Event('input'));">4k</span>
+                                    <span class="badge bg-light text-dark border" style="cursor:pointer;"
+                                          onclick="var input=this.closest('.mb-3').querySelector('input'); input.value='8k'; input.dispatchEvent(new Event('input'));">8k</span>
+                                    <span class="badge bg-light text-dark border" style="cursor:pointer;"
+                                          onclick="var input=this.closest('.mb-3').querySelector('input'); input.value='4k,8k,16k'; input.dispatchEvent(new Event('input'));">4k,8k,16k</span>
+                                    <span class="badge bg-light text-dark border" style="cursor:pointer;"
+                                          onclick="var input=this.closest('.mb-3').querySelector('input'); input.value='1024k'; input.dispatchEvent(new Event('input'));">1M</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label">读写模式 (rw) <small class="text-muted">可多选</small></label>
+                                <div class="rw-checkbox-group">
+                                    <div class="form-check form-check-inline">
+                                        <input class="form-check-input rw-check" type="checkbox" name="rw" value="randread" id="edit_rw_randread">
+                                        <label class="form-check-label" for="edit_rw_randread">随机读</label>
+                                    </div>
+                                    <div class="form-check form-check-inline">
+                                        <input class="form-check-input rw-check" type="checkbox" name="rw" value="randwrite" id="edit_rw_randwrite">
+                                        <label class="form-check-label" for="edit_rw_randwrite">随机写</label>
+                                    </div>
+                                    <div class="form-check form-check-inline">
+                                        <input class="form-check-input rw-check" type="checkbox" name="rw" value="read" id="edit_rw_read">
+                                        <label class="form-check-label" for="edit_rw_read">顺序读</label>
+                                    </div>
+                                    <div class="form-check form-check-inline">
+                                        <input class="form-check-input rw-check" type="checkbox" name="rw" value="write" id="edit_rw_write">
+                                        <label class="form-check-label" for="edit_rw_write">顺序写</label>
+                                    </div>
+                                    <div class="form-check form-check-inline">
+                                        <input class="form-check-input rw-check" type="checkbox" name="rw" value="randrw" id="edit_rw_randrw">
+                                        <label class="form-check-label" for="edit_rw_randrw">混合读写</label>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="mb-3" id="edit_rwmixreadGroup">
+                        <label class="form-label">
+                            读写比例 (rwmixread)
+                            <small class="text-muted">仅混合读写模式生效</small>
+                        </label>
+                        <div class="input-group" style="max-width:200px;">
+                            <input type="number" class="form-control" name="rwmixread" id="edit_rwmixread"
+                                   value="70" min="0" max="100">
+                            <span class="input-group-text">% 读</span>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label">队列深度 (iodepth)</label>
+                                <input type="text" class="form-control" name="iodepth" id="edit_iodepth" placeholder="支持多值: 1,32,128" required>
+                                <div class="mt-1">
+                                    <small class="text-muted">常用: </small>
+                                    <span class="badge bg-light text-dark border" style="cursor:pointer;"
+                                          onclick="var input=this.closest('.mb-3').querySelector('input'); input.value='1'; input.dispatchEvent(new Event('input'));">1</span>
+                                    <span class="badge bg-light text-dark border" style="cursor:pointer;"
+                                          onclick="var input=this.closest('.mb-3').querySelector('input'); input.value='1,32,128'; input.dispatchEvent(new Event('input'));">1,32,128</span>
+                                    <span class="badge bg-light text-dark border" style="cursor:pointer;"
+                                          onclick="var input=this.closest('.mb-3').querySelector('input'); input.value='1,4,16,64,128,256'; input.dispatchEvent(new Event('input'));">递增压力</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label">并发Jobs (numjobs)</label>
+                                <input type="number" class="form-control" name="numjobs" id="edit_numjobs" required>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">运行时长</label>
+                        <div class="input-group" style="max-width:250px;">
+                            <input type="number" class="form-control" name="runtime" id="edit_runtime" required>
+                            <select class="form-control" name="runtime_unit" id="edit_runtime_unit" style="max-width:80px;">
+                                <option value="s">秒</option>
+                                <option value="m">分钟</option>
+                                <option value="h">小时</option>
+                            </select>
+                        </div>
+                    </div>
+                    <hr>
+                    <div class="mb-2">
+                        <a data-bs-toggle="collapse" href="#edit_advancedOpts"
+                           class="text-decoration-none small text-muted">
+                            ▶ 高级选项（预写/预热）
+                        </a>
+                    </div>
+                    <div class="collapse" id="edit_advancedOpts">
+                        <div class="row mb-3">
+                            <div class="col-md-4">
+                                <label class="form-label">预写满盘</label>
+                                <select class="form-control" name="precondition" id="edit_precondition">
+                                    <option value="0">关闭</option>
+                                    <option value="1">顺序写满 (write)</option>
+                                    <option value="2">随机写满 (randwrite)</option>
+                                </select>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">预写轮数</label>
+                                <input type="number" class="form-control"
+                                       name="precondition_passes" id="edit_precondition_passes"
+                                       value="1" min="1" max="5">
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">预热轮数</label>
+                                <input type="number" class="form-control"
+                                       name="warmup_rounds" id="edit_warmup_rounds"
+                                       value="0" min="0" max="10">
+                            </div>
+                        </div>
+                        <div class="small text-muted mb-2" style="line-height:1.8;">
+                            <strong>预写满盘：</strong>正式测试前用 1M 块大小、32 队列深度写满整盘，
+                            确保 SSD GC/均衡已充分触发，测出真实性能。轮数建议 ≥2。<br>
+                            <strong>预热：</strong>用与正式测试完全相同的参数跑 N 轮，结果丢弃不入库，
+                            让缓存和 IO 路径进入稳态后再开始正式采集。
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">额外参数</label>
+                        <input type="text" class="form-control" name="extra_opts" id="edit_extra_opts" placeholder="如: --refill_buffers">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">测试模型</label>
+                        <select class="form-control" name="test_model" id="edit_test_model" required>
+                            <option value="single_vol">single_vol - 单卷</option>
+                            <option value="single_vbs">single_vbs - 单VBS多卷</option>
+                            <option value="multi_vbs">multi_vbs - 多VBS多卷</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                    <button type="submit" class="btn btn-primary">保存</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_css %}
+<style>
+/* ===== 场景管理页面 - Tag 样式 ===== */
+/* ===== #58 Tag 行高统一 + Tooltip 方案 ===== */
+.cell-truncate {
+    max-width: 180px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    cursor: help;
+}
+
+/* ===== #53 描述列 hover 展开修复 ===== */
+/* 固定各列宽度，防止抖动 */
+.scenarios-table td:nth-child(1),
+.scenarios-table th:nth-child(1) { width: 3%; }   /* checkbox */
+
+.scenarios-table td:nth-child(2),
+.scenarios-table th:nth-child(2) { width: 4%; }   /* ID */
+
+.scenarios-table td:nth-child(3),
+.scenarios-table th:nth-child(3) {
+    max-width: 13%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}   /* 场景名称 */
+
+.scenarios-table td:nth-child(4),
+.scenarios-table th:nth-child(4) {
+    max-width: 15%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}   /* 描述 */
+
+.scenarios-table td:nth-child(4):hover {
+    white-space: normal;
+    word-break: break-all;
+    max-width: 300px;
+    position: relative;
+    z-index: 10;
+}   /* 描述 hover 展开 */
+
+/* 块大小列 - 宽度控制 */
+.scenarios-table td:nth-child(5) {
+    min-width: 150px;
+    max-width: 200px;
+    vertical-align: middle;
+}
+
+/* 读写模式列 - 宽度控制 */
+.scenarios-table td:nth-child(6) {
+    min-width: 200px;
+    max-width: 280px;
+    vertical-align: middle;
+}
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+
+const scenariosData = {{ scenarios|tojson }};
+
+function editScenario(scenarioId) {
+    const scenario = scenariosData.find(s => s.id === scenarioId);
+    if (!scenario) return;
+
+    document.getElementById('edit_scenario_id').value = scenario.id;
+    document.getElementById('edit_name').value = scenario.name;
+    document.getElementById('edit_description').value = scenario.description || '';
+    document.getElementById('edit_bs').value = scenario.bs;
+
+    // 回显多选 rw
+    var rwValues = (scenario.rw || '').split(',');
+    document.querySelectorAll('#editScenarioModal .rw-check').forEach(function(cb) {
+        cb.checked = rwValues.indexOf(cb.value) !== -1;
+    });
+
+    document.getElementById('edit_iodepth').value = scenario.iodepth;
+    document.getElementById('edit_numjobs').value = scenario.numjobs;
+    // runtime 回显：根据值大小自动推断单位
+    var rt = parseInt(scenario.runtime) || 60;
+    if (rt > 0 && rt % 3600 === 0) {
+        document.getElementById('edit_runtime').value = rt / 3600;
+        document.getElementById('edit_runtime_unit').value = 'h';
+    } else if (rt > 0 && rt % 60 === 0) {
+        document.getElementById('edit_runtime').value = rt / 60;
+        document.getElementById('edit_runtime_unit').value = 'm';
+    } else {
+        document.getElementById('edit_runtime').value = rt;
+        document.getElementById('edit_runtime_unit').value = 's';
+    }
+    document.getElementById('edit_extra_opts').value = scenario.extra_opts || '';
+    document.getElementById('edit_test_model').value = scenario.test_model;
+    document.getElementById('edit_rwmixread').value = scenario.rwmixread || 70;
+
+    // T1: 预写满盘 + 预热回显
+    document.getElementById('edit_precondition').value = scenario.precondition || 0;
+    document.getElementById('edit_precondition_passes').value = scenario.precondition_passes || 1;
+    document.getElementById('edit_warmup_rounds').value = scenario.warmup_rounds || 0;
+
+    new bootstrap.Modal(document.getElementById('editScenarioModal')).show();
+}
+
+function deleteScenario(scenarioId) {
+    if (!confirm('确定要删除该场景吗？')) return;
+
+    fetch(`/api/scenarios/${scenarioId}`, {
+        method: 'DELETE',
+        headers: {'Content-Type': 'application/json'}
+    })
+    .then(r => r.json())
+    .then(data => {
+        if (data.success) {
+            location.reload();
+        } else {
+            alert('删除失败: ' + data.message);
+        }
+    })
+    .catch(err => alert('请求失败: ' + err));
+}
+
+// 全选/反选
+function toggleSelectAll(source, className) {
+    document.querySelectorAll('.' + className).forEach(cb => {
+        cb.checked = source.checked;
+    });
+    updateScenarioSelectedCount();
+}
+
+// 监听每个 checkbox 变化
+document.addEventListener('change', function(e) {
+    if (e.target.classList.contains('scenarioCheck')) {
+        updateScenarioSelectedCount();
+    }
+});
+
+function updateScenarioSelectedCount() {
+    const checked = document.querySelectorAll('.scenarioCheck:checked');
+    const count = checked.length;
+    document.getElementById('scenarioSelectedCount').textContent = count;
+    document.getElementById('batchDeleteScenariosBtn').style.display = count > 0 ? '' : 'none';
+
+    const all = document.querySelectorAll('.scenarioCheck');
+    const selectAll = document.getElementById('selectAllScenarios');
+    if (selectAll) {
+        selectAll.checked = all.length > 0 && checked.length === all.length;
+        selectAll.indeterminate = checked.length > 0 && checked.length < all.length;
+    }
+}
+
+// 矩阵展开预览
+function updateMatrixPreview() {
+    var bsList = document.querySelector('#addScenarioModal [name="bs"]').value.split(',').filter(function(s) { return s.trim(); });
+    var rwCount = document.querySelectorAll('#addScenarioModal .rw-check:checked').length;
+    var iodepthList = document.querySelector('#addScenarioModal [name="iodepth"]').value.split(',').filter(function(s) { return s.trim(); });
+
+    var total = (bsList.length || 1) * (rwCount || 1) * (iodepthList.length || 1);
+    var preview = document.getElementById('matrixPreview');
+
+    if (total > 1) {
+        document.getElementById('previewCount').textContent = total;
+        preview.style.display = '';
+    } else {
+        preview.style.display = 'none';
+    }
+}
+
+// 绑定输入事件
+document.querySelector('#addScenarioModal [name="bs"]').addEventListener('input', updateMatrixPreview);
+document.querySelector('#addScenarioModal [name="iodepth"]').addEventListener('input', updateMatrixPreview);
+document.querySelectorAll('#addScenarioModal .rw-check').forEach(function(cb) {
+    cb.addEventListener('change', updateMatrixPreview);
+});
+
+function batchDeleteScenarios() {
+    const checked = document.querySelectorAll('.scenarioCheck:checked');
+    const ids = Array.from(checked).map(cb => parseInt(cb.value));
+    
+    if (ids.length === 0) return;
+    if (!confirm(`确定要删除选中的 ${ids.length} 个场景吗？`)) return;
+    
+    fetch('/api/scenarios/batch_delete', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ids: ids})
+    })
+    .then(r => r.json())
+    .then(data => {
+        if (data.success) {
+            location.reload();
+        } else {
+            alert('批量删除失败: ' + data.message);
+        }
+    })
+    .catch(err => alert('请求失败: ' + err));
+}
+</script>
+{% endblock %}

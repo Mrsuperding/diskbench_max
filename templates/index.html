@@ -1,0 +1,144 @@
+{% extends "base.html" %}
+
+{% block title %}首页 - FIO 性能测试平台{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-12">
+        <h1 class="mb-4">FIO 性能测试平台</h1>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-3">
+        <div class="card fio-card text-center" style="border-left: 4px solid #2196F3;">
+            <div class="card-body">
+                <h2 class="card-title mb-0">{{ stats.nodes }}</h2>
+                <p class="card-text text-muted">已配置节点</p>
+                <a href="{{ url_for('nodes.nodes_page') }}" class="btn btn-outline-primary btn-sm">管理节点</a>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card fio-card text-center" style="border-left: 4px solid #4CAF50;">
+            <div class="card-body">
+                <h2 class="card-title mb-0">{{ stats.scenarios }}</h2>
+                <p class="card-text text-muted">测试场景</p>
+                <a href="{{ url_for('scenarios.scenarios_page') }}" class="btn btn-outline-success btn-sm">管理场景</a>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card fio-card text-center" style="border-left: 4px solid #FF9800;">
+            <div class="card-body">
+                <h2 class="card-title mb-0">{{ stats.tasks }}</h2>
+                <p class="card-text text-muted">总任务数</p>
+                <a href="{{ url_for('tasks.task_list_page') }}" class="btn btn-outline-warning btn-sm">查看任务</a>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card fio-card text-center" style="border-left: 4px solid #9C27B0;">
+            <div class="card-body">
+                <h2 class="card-title mb-0">{{ stats.baselines }}</h2>
+                <p class="card-text text-muted">已建基线</p>
+                <a href="{{ url_for('baselines.baselines_page') }}" class="btn btn-outline-secondary btn-sm">管理基线</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mt-5">
+    <div class="col-md-12">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h3 class="mb-0">最近任务</h3>
+            <a href="{{ url_for('tasks.task_create_page') }}" class="btn btn-primary btn-sm">发起测试</a>
+        </div>
+        <div class="fio-table-wrapper">
+        <table class="table fio-table">
+            <colgroup>
+                <col style="width: 25%">
+                <col style="width: 15%">
+                <col style="width: 8%">
+                <col style="width: 10%">
+                <col style="width: 10%">
+                <col style="width: 15%">
+                <col style="width: 17%">
+            </colgroup>
+            <thead>
+                <tr>
+                    <th>任务名称</th>
+                    <th>场景</th>
+                    <th>状态</th>
+                    <th>IOPS</th>
+                    <th>带宽</th>
+                    <th>创建时间</th>
+                    <th>操作</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for task in recent_tasks %}
+                <tr>
+                    <td class="truncate" title="{{ task.name }}">{{ task.name }}</td>
+                    <td class="truncate" title="{{ task.scenario_name }}">{{ task.scenario_name }}</td>
+                    <td>
+                        {% if task.status == 'completed' %}
+                            <span class="fio-badge fio-badge-success">已完成</span>
+                        {% elif task.status == 'running' %}
+                            <span class="fio-badge fio-badge-primary">运行中</span>
+                        {% elif task.status == 'pending' %}
+                            <span class="fio-badge fio-badge-muted">等待中</span>
+                        {% elif task.status == 'checking' %}
+                            <span class="fio-badge fio-badge-info">检查中</span>
+                        {% elif task.status == 'failed' %}
+                            <span class="fio-badge fio-badge-danger">失败</span>
+                        {% else %}
+                            <span class="fio-badge fio-badge-muted">{{ task.status }}</span>
+                        {% endif %}
+                    </td>
+                    <td class="col-num">{{ task.total_iops|default('-', true) }}</td>
+                    <td class="col-num">{% if task.total_bw %}{{ task.total_bw }} MB/s{% else %}-{% endif %}</td>
+                    <td>{{ task.created_at[:16] if task.created_at else '-' }}</td>
+                    <td>
+                        <a href="{{ url_for('tasks.task_detail_page', task_id=task.id) }}" class="btn btn-sm btn-outline-primary">详情</a>
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="7" class="text-center text-muted">暂无任务</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        </div>
+    </div>
+</div>
+
+{% if stats.tasks == 0 %}
+<div class="row mt-4">
+    <div class="col-md-12">
+        <h3>快速开始</h3>
+        <div class="list-group">
+            <a href="{{ url_for('nodes.nodes_page') }}" class="list-group-item list-group-item-action">
+                <div class="d-flex w-100 justify-content-between">
+                    <h5 class="mb-1">1. 添加测试节点</h5>
+                </div>
+                <p class="mb-1">配置 VBS 节点的 SSH 连接信息</p>
+            </a>
+            <a href="{{ url_for('scenarios.scenarios_page') }}" class="list-group-item list-group-item-action">
+                <div class="d-flex w-100 justify-content-between">
+                    <h5 class="mb-1">2. 管理测试场景</h5>
+                </div>
+                <p class="mb-1">查看或添加 FIO 测试场景配置</p>
+            </a>
+            <a href="{{ url_for('tasks.task_create_page') }}" class="list-group-item list-group-item-action">
+                <div class="d-flex w-100 justify-content-between">
+                    <h5 class="mb-1">3. 发起性能测试</h5>
+                </div>
+                <p class="mb-1">选择场景和节点，开始测试</p>
+            </a>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

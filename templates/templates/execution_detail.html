@@ -1,0 +1,175 @@
+{% extends "base.html" %}
+{% block title %}{{ execution.name }} - 执行详情{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h4 class="mb-0">执行详情</h4>
+    <div>
+        <a href="{{ url_for('custom_scripts.execution_list_page') }}" class="btn btn-outline-secondary btn-sm">返回列表</a>
+        {% if execution.status in ('pending', 'running') %}
+        <button class="btn btn-danger btn-sm" onclick="cancelExecution()">取消执行</button>
+        {% endif %}
+    </div>
+</div>
+
+<div class="row">
+    <!-- 左侧：执行配置 -->
+    <div class="col-md-5">
+        <div class="card mb-3">
+            <div class="card-header">执行配置</div>
+            <div class="card-body">
+                <table class="table table-sm mb-0">
+                    <tr><td class="text-muted" style="width:90px">执行名称</td><td>{{ execution.name }}</td></tr>
+                    <tr><td class="text-muted">状态</td>
+                        <td>
+                            {% set status_colors = {'completed':'success','failed':'danger','timeout':'warning','running':'primary','pending':'secondary','partial_failed':'warning','cancelled':'secondary','collect_failed':'info'} %}
+                            <span class="badge bg-{{ status_colors.get(execution.status, 'secondary') }}">{{ execution.status }}</span>
+                        </td>
+                    </tr>
+                    {% if script %}
+                    <tr><td class="text-muted">脚本</td><td>{{ script.name }} v{{ execution.script_version }}</td></tr>
+                    {% endif %}
+                    <tr><td class="text-muted">超时</td><td>{{ execution.timeout }}s</td></tr>
+                    <tr><td class="text-muted">开始时间</td><td>{{ execution.started_at or '-' }}</td></tr>
+                    <tr><td class="text-muted">结束时间</td><td>{{ execution.finished_at or '-' }}</td></tr>
+                    {% if execution.exit_code is not none %}
+                    <tr><td class="text-muted">退出码</td><td>{{ execution.exit_code }}</td></tr>
+                    {% endif %}
+                </table>
+            </div>
+        </div>
+
+        <div class="card mb-3">
+            <div class="card-header">输入参数</div>
+            <div class="card-body">
+                {% if execution.input_values %}
+                {% for k, v in execution.input_values.items() %}
+                <div class="d-flex justify-content-between small"><span class="text-muted">{{ k }}</span><span>{{ v }}</span></div>
+                {% endfor %}
+                {% else %}
+                <span class="text-muted small">无输入参数</span>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="card mb-3">
+            <div class="card-header">目标节点</div>
+            <div class="card-body p-0">
+                <div class="list-group list-group-flush">
+                {% for n in nodes %}
+                    <div class="list-group-item d-flex justify-content-between align-items-center">
+                        <div>
+                            <strong>{{ n.node_name or n.node_host or ('Node #' + n.node_id|string) }}</strong>
+                            {% if n.pid %}<small class="text-muted ms-2">PID={{ n.pid }}</small>{% endif %}
+                        </div>
+                        {% set ns = status_colors if status_colors is defined else {} %}
+                        <span class="badge bg-{{ {'completed':'success','failed':'danger','timeout':'warning','running':'primary','pending':'secondary','cancelled':'secondary'}.get(n.status, 'secondary') }}">{{ n.status }}</span>
+                    </div>
+                {% endfor %}
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">进度日志</div>
+            <div class="card-body">
+                <pre class="bg-light p-2 rounded small mb-0" style="max-height:200px;overflow:auto;">{{ execution.progress_log or '暂无日志' }}</pre>
+            </div>
+        </div>
+    </div>
+
+    <!-- 右侧：执行结果 -->
+    <div class="col-md-7">
+        <div class="card mb-3">
+            <div class="card-header">输出参数</div>
+            <div class="card-body">
+                {% if execution.output_values and execution.output_values.items() | list %}
+                {% for n in nodes %}
+                <h6 class="mt-2">{{ n.node_name or n.node_host or ('Node #' + n.node_id|string) }}</h6>
+                <table class="table table-sm table-bordered mb-2">
+                    {% for k, v in execution.output_values.items() %}
+                    <tr><td>{{ k }}</td><td>{{ v if v is not none else '<span class="text-muted">N/A</span>' }}</td></tr>
+                    {% endfor %}
+                </table>
+                {% endfor %}
+                {% else %}
+                <span class="text-muted small">暂无输出参数</span>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <ul class="nav nav-tabs card-header-tabs" id="logTabs">
+                    <li class="nav-item"><a class="nav-link active" data-bs-toggle="tab" href="#stdout">stdout</a></li>
+                    <li class="nav-item"><a class="nav-link" data-bs-toggle="tab" href="#stderr">stderr</a></li>
+                </ul>
+            </div>
+            <div class="card-body tab-content">
+                <div class="tab-pane fade show active" id="stdout">
+                    <div id="stdoutContent" class="mb-2">
+                        {% for n in nodes %}
+                        {% if n.stdout_path %}
+                        <h6>{{ n.node_name or n.node_host }}</h6>
+                        <pre class="bg-light p-2 rounded small" id="stdout_{{ n.node_id }}" style="max-height:300px;overflow:auto;">加载中...</pre>
+                        {% endif %}
+                        {% endfor %}
+                        {% if nodes | selectattr('stdout_path') | list | length == 0 %}
+                        <span class="text-muted small">暂无 stdout 日志</span>
+                        {% endif %}
+                    </div>
+                </div>
+                <div class="tab-pane fade" id="stderr">
+                    {% for n in nodes %}
+                    {% if n.stderr_path %}
+                    <h6>{{ n.node_name or n.node_host }}</h6>
+                    <pre class="bg-light p-2 rounded small" id="stderr_{{ n.node_id }}" style="max-height:300px;overflow:auto;">加载中...</pre>
+                    {% endif %}
+                    {% endfor %}
+                    {% if nodes | selectattr('stderr_path') | list | length == 0 %}
+                    <span class="text-muted small">暂无 stderr 日志</span>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// 加载日志内容
+document.addEventListener('DOMContentLoaded', function() {
+    var executionId = {{ execution.id }};
+    {% for n in nodes %}
+    {% if n.node_id %}
+    ['stdout', 'stderr'].forEach(function(type) {
+        fetch('/legacy/api/script-executions/' + executionId + '/log/{{ n.node_id }}/' + type)
+            .then(r => r.json())
+            .then(data => {
+                var el = document.getElementById(type + '_{{ n.node_id }}');
+                if (el && data.success && data.data) {
+                    el.textContent = data.data.content || '(空)';
+                } else if (el) {
+                    el.textContent = '(日志不可用)';
+                }
+            })
+            .catch(() => {});
+    });
+    {% endif %}
+    {% endfor %}
+});
+
+function cancelExecution() {
+    if (!confirm('确定取消执行？')) return;
+    fetch('/legacy/api/script-executions/{{ execution.id }}/cancel', {method:'POST'})
+        .then(r => r.json())
+        .then(data => { if (data.success) location.reload(); else alert(data.error); });
+}
+
+// 运行中状态自动刷新
+{% if execution.status in ('pending', 'running') %}
+setTimeout(function() { location.reload(); }, 10000);
+{% endif %}
+</script>
+{% endblock %}

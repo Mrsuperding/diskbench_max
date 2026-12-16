@@ -1,0 +1,3380 @@
+{% extends "base.html" %}
+
+{% block title %}任务详情 - FIO 性能测试平台{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-12">
+        <h1 class="mb-4">任务详情</h1>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-8">
+        <div class="card fio-card mb-3">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">任务信息</h5>
+                <span id="taskStatus">
+                    {% if task.status == 'completed' %}
+                        <span class="fio-badge fio-badge-success">已完成</span>
+                    {% elif task.status == 'running' %}
+                        <span class="fio-badge fio-badge-primary">运行中</span>
+                    {% elif task.status == 'pending' %}
+                        <span class="fio-badge fio-badge-muted">等待中</span>
+                    {% elif task.status == 'checking' %}
+                        <span class="fio-badge fio-badge-info">检查中</span>
+                    {% elif task.status == 'partial_failed' %}
+                        <span class="fio-badge fio-badge-warning">部分失败</span>
+                    {% elif task.status == 'failed' %}
+                        <span class="fio-badge fio-badge-danger">失败</span>
+                    {% elif task.status == 'cancelled' %}
+                        <span class="fio-badge fio-badge-muted">已取消</span>
+                    {% else %}
+                        <span class="fio-badge fio-badge-muted">{{ task.status }}</span>
+                    {% endif %}
+                </span>
+            </div>
+            <div class="card-body">
+                <table class="table table-borderless">
+                    <tr>
+                        <th style="width: 150px;">任务名称</th>
+                        <td title="{{ task.name }}">{{ task.name }}</td>
+                    </tr>
+                    <tr>
+                        <th>场景</th>
+                        <td>
+                            {% if task.scenario_id and task.scenario_id > 0 %}
+                                {{ task.scenario_name }} - {{ task.scenario_description or '' }}
+                            {% else %}
+                                <span class="badge bg-info">多场景任务</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    <tr>
+                        <th>创建时间</th>
+                        <td>{{ task.created_at }}</td>
+                    </tr>
+                    <tr>
+                        <th>开始时间</th>
+                        <td id="startedAt">{{ task.started_at or '-' }}</td>
+                    </tr>
+                    <tr>
+                        <th>完成时间</th>
+                        <td id="finishedAt">{{ task.finished_at or '-' }}</td>
+                    </tr>
+                    {% if task.status == 'failed' and task.error_msg %}
+                    <tr>
+                        <th>错误信息</th>
+                        <td class="text-danger wrap">{{ task.error_msg }}</td>
+                    </tr>
+                    {% endif %}
+                    {% if task.status == 'partial_failed' and task.error_msg %}
+                    <tr>
+                        <th>部分失败原因</th>
+                        <td class="text-warning wrap">{{ task.error_msg }}</td>
+                    </tr>
+                    {% endif %}
+                    {% if task.status == 'cancelled' and task.error_msg %}
+                    <tr>
+                        <th>取消原因</th>
+                        <td class="text-warning wrap">{{ task.error_msg }}</td>
+                    </tr>
+                    {% endif %}
+                    <tr id="errorRow" style="display: none;">
+                        <th>错误信息</th>
+                        <td id="errorMsg" class="text-danger wrap"></td>
+                    </tr>
+                </table>
+            </div>
+        </div>
+
+        <!-- 进度条 -->
+        <div class="progress mb-2" style="height: 24px;">
+            <div id="task-progress" class="progress-bar progress-bar-striped progress-bar-animated" role="progressbar" style="width: 0%">0%</div>
+        </div>
+
+        <div class="card fio-card mb-3">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">执行进度日志</h5>
+                <button class="btn btn-sm btn-outline-secondary" onclick="toggleProgressLog()">展开/收起</button>
+            </div>
+            <div class="card-body" id="progressLogCard" style="{% if not task.progress_log %}max-height: 0px; overflow-y: hidden; padding: 0;{% else %}max-height: 300px; overflow-y: auto;{% endif %}">
+                <pre id="progressLog" class="mb-0 small" style="white-space: pre-wrap; word-break: break-all;">{{ task.progress_log or '暂无进度日志' }}</pre>
+            </div>
+        </div>
+
+        <div class="card fio-card mb-3">
+            <div class="card-header">
+                <h5 class="mb-0">汇总结果</h5>
+            </div>
+            <div class="card-body">
+                {% if has_summary %}
+                <div class="fio-table-wrapper">
+                <table class="table table-sm fio-table">
+                    <thead>
+                        <tr>
+                            <th>IOPS</th>
+                            <th>带宽 (MB/s)</th>
+                            <th>平均时延 (us)</th>
+                            <th>P99 (us, 累计)</th>
+                            <th>P99.9 (us, 累计)</th>
+                            <th>P99.99 (us, 累计)</th>
+                            <th>Max (us, 累计)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td class="col-num" id="totalIops">{{ task.total_iops|default('-', true) }}</td>
+                            <td class="col-num" id="totalBw">{{ task.total_bw|default('-', true) }}</td>
+                            <td class="col-num" id="avgLat">{{ task.avg_lat|default('-', true) }}</td>
+                            <td class="col-num" id="avgLat99">{{ task.avg_lat_99|default('-', true) }}</td>
+                            <td class="col-num">{{ task.avg_lat_999|default('-', true) }}</td>
+                            <td class="col-num">{{ task.avg_lat_9999|default('-', true) }}</td>
+                            <td class="col-num">{{ task.avg_lat_max|default('-', true) }}</td>
+                        </tr>
+                    </tbody>
+                </table>
+                </div>
+                {% elif is_serial %}
+                <p style="color:var(--fio-text-secondary);font-size:var(--text-sm);">
+                    本任务包含 {{ sub_tasks | map(attribute='exec_order') | unique | list | length }} 个串行执行组，
+                    跨组数据不做汇总。请查看下方各子任务的独立结果。
+                </p>
+                {% else %}
+                <p style="color:var(--fio-text-tertiary)">暂无汇总数据</p>
+                {% endif %}
+            </div>
+        </div>
+
+        {# 性能总结暂时隐藏
+        {% if perf_summary %}
+        <div class="card fio-card mb-3">
+            <div class="card-header">
+                <h5 class="mb-0">性能总结</h5>
+            </div>
+            <div class="card-body">
+                <p style="font-size:var(--text-sm);color:var(--fio-text-secondary);margin-bottom:12px;">
+                    本次测试在 {{ perf_summary.node_count }} 个节点、{{ perf_summary.device_count }} 个设备上
+                    执行了 {{ perf_summary.total_duration }}s 的{{ perf_summary.scenario_desc }}测试。
+                </p>
+
+                {% for st in perf_summary.sub_task_stats %}
+                <div style="margin-bottom:16px;padding:12px;background:var(--fio-bg);border-radius:var(--radius-md);">
+                    <div style="font-weight:600;font-size:var(--text-sm);margin-bottom:8px;">
+                        {{ st.scenario_name }} @ {{ st.device }}（{{ st.duration }}s, {{ st.sample_count }} 个采样点）
+                    </div>
+                    <div style="font-size:var(--text-xs);color:var(--fio-text-secondary);line-height:1.8;">
+                        <strong>吞吐：</strong>平均 IOPS {{ st.iops_mean }}，
+                        IOPS 波动系数 {{ st.iops_cv }}%{% if st.iops_cv < 5 %}（优秀）{% elif st.iops_cv < 15 %}（正常）{% else %}（偏高）{% endif %}，
+                        平均带宽 {{ st.bw_mean }} MB/s<br>
+
+                        <strong>时延：</strong>平均 {{ st.lat_mean }} us，
+                        波动范围 {{ st.lat_min }}~{{ st.lat_max_avg }} us，
+                        最大时延 {{ st.lat_max_absolute }} us（第 {{ st.lat_max_second }} 秒）<br>
+
+                        <strong>尾部时延：</strong>P99={{ st.p99 }} us,
+                        P99.9={{ st.p999 }} us,
+                        P99.99={{ st.p9999 }} us，
+                        P99/Avg 比值 {{ st.p99_avg_ratio }}x{% if st.p99_avg_ratio < 2 %}（优秀）{% elif st.p99_avg_ratio < 5 %}（正常）{% else %}（有毛刺）{% endif %}
+                    </div>
+                </div>
+                {% endfor %}
+
+                <div style="margin-top:12px;padding:10px 14px;border-radius:var(--radius-md);font-weight:600;font-size:var(--text-sm);
+                    {% if perf_summary.overall_grade == 'excellent' %}background:#dcfce7;color:#166534;
+                    {% elif perf_summary.overall_grade == 'normal' %}background:#fef3c7;color:#92400e;
+                    {% else %}background:#fee2e2;color:#991b1b;{% endif %}">
+                    {{ perf_summary.overall_icon }} 综合评价：{{ perf_summary.overall_text }}
+                    （IOPS 波动系数 {{ perf_summary.max_cv }}%，P99/Avg 比值 {{ perf_summary.max_ratio }}x）
+                </div>
+            </div>
+        </div>
+        {% endif %}
+        #}
+
+        <div class="card fio-card mb-3" id="matrixViewCard" style="display:none;">
+            <div class="card-header">
+                <h5 class="mb-0">矩阵结果</h5>
+            </div>
+            <div class="card-body">
+                <div id="matrixTableContainer"></div>
+            </div>
+        </div>
+
+        <div class="card fio-card mb-3" id="iopsLatencyCard" style="display:none;">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">IOPS-延迟曲线</h5>
+                <small class="text-muted">每个点 = 一个队列深度级别</small>
+            </div>
+            <div class="card-body">
+                <p class="text-muted small mb-2">
+                    每个点代表一个队列深度级别。理想曲线前段平缓（延迟低IOPS增长快），拐点后延迟急剧上升。拐点即该存储的最优工作点。
+                </p>
+                <canvas id="iopsLatencyChart" height="100"></canvas>
+                <div id="iopsLatencyDiag" class="small mt-2" style="line-height:1.8;"></div>
+            </div>
+        </div>
+
+        <div class="card fio-card mb-3" id="heatmapCard" style="display:none;">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">矩阵热力图</h5>
+                <div class="d-flex align-items-center">
+                    <select id="heatmapMetric" class="form-select form-select-sm"
+                            style="width:auto;" onchange="renderHeatmap()">
+                        <option value="iops" selected>IOPS</option>
+                        <option value="lat_avg">平均延迟</option>
+                        <option value="bw">带宽</option>
+                        <option value="lat_99">P99 延迟</option>
+                    </select>
+                    <select id="heatmapDevice" class="form-select form-select-sm"
+                            style="width:auto;margin-left:8px;" onchange="renderHeatmap()">
+                    </select>
+                </div>
+            </div>
+            <div class="card-body">
+                <p class="text-muted small mb-2">
+                    颜色越绿表示性能越好（IOPS 越高或延迟越低）。可切换指标查看不同维度。点击单元格查看该组合的详细趋势。
+                </p>
+                <div id="heatmapContainer"></div>
+                <div id="heatmapDiag" class="small mt-2" style="line-height:1.8;"></div>
+            </div>
+        </div>
+
+        {% if task.status in ('completed', 'partial_failed', 'running') and sub_tasks %}
+        <div class="card fio-card mb-3">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <div>
+                    <a data-bs-toggle="collapse" href="#trend-charts-body" role="button"
+                       aria-expanded="true" class="text-decoration-none" id="trend-toggle">
+                        ▼ 趋势图
+                    </a>
+                </div>
+                <div class="d-flex gap-2">
+                    <select id="resolutionSelect" class="form-select form-select-sm" style="width: auto;" onchange="loadAllCharts()">
+                        <option value="0">自动分辨率</option>
+                        <option value="1">1秒（原始）</option>
+                        <option value="5">5秒</option>
+                        <option value="30">30秒</option>
+                        <option value="300">5分钟</option>
+                    </select>
+                    <select id="subtaskSelect" class="form-select form-select-sm" style="width: auto;" onchange="loadAllCharts()">
+                        {# 优先选中 running/completed 状态的子任务（有数据），其次选第一个 #}
+                        {% set has_data_ids = [] %}
+                        {% for st in sub_tasks %}
+                            {% if st.status in ['running', 'completed'] %}
+                                {% if has_data_ids.append(st.id) %}{% endif %}
+                            {% endif %}
+                        {% endfor %}
+                        {% for st in sub_tasks %}
+                        <option value="{{ st.id }}" {% if (has_data_ids and st.id == has_data_ids[0]) or (not has_data_ids and loop.first) %}selected{% endif %}>
+                            {{ st.scenario_name }}{% if st.fio_bs %} [{{ st.fio_bs }} {{ st.fio_rw }} {{ st.fio_iodepth }}D]{% endif %} @ {{ st.device }}
+                            {% if st.status == 'running' %} (运行中){% endif %}
+                            {% if st.status == 'pending' %} (等待中){% endif %}
+                            {% if st.status == 'failed' %} (失败){% endif %}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+            <div class="collapse show" id="trend-charts-body">
+            <div class="card-body">
+                <div id="realtime-indicator" style="display:none; padding: 8px 16px;
+                     background: #fef3c7; border-radius: 6px; margin-bottom: 12px;
+                     color: #92400e; font-size: 13px;">
+                    📊 实时数据 — 展示已完成和运行中子任务的数据，每 60 秒自动刷新
+                </div>
+                <div id="chartInfo" class="small text-muted mb-2" style="display: none;"></div>
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                    <h6 style="margin: 0;">时延趋势图</h6>
+                    <button onclick="resetLatencyZoom()"
+                            style="padding: 4px 12px; font-size: 12px; cursor: pointer; border: 1px solid #ccc; border-radius: 4px; background: white;">
+                        重置缩放
+                    </button>
+                </div>
+                <canvas id="latencyChart" height="80"></canvas>
+                <hr>
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                    <h6 style="margin: 0;">IOPS 趋势图</h6>
+                    <button onclick="resetIopsZoom()"
+                            style="padding: 4px 12px; font-size: 12px; cursor: pointer; border: 1px solid #ccc; border-radius: 4px; background: white;">
+                        重置缩放
+                    </button>
+                </div>
+                <canvas id="iopsChart" height="60"></canvas>
+                <hr>
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                    <h6 style="margin: 0;">带宽趋势图</h6>
+                    <button onclick="resetBwZoom()"
+                            style="padding: 4px 12px; font-size: 12px; cursor: pointer; border: 1px solid #ccc; border-radius: 4px; background: white;">
+                        重置缩放
+                    </button>
+                </div>
+                <canvas id="bwChart" height="60"></canvas>
+            </div>
+            </div>
+        </div>
+
+<!-- iostat 磁盘监控（设备层） -->
+<div class="card fio-card mb-3" id="iostat-section" style="display:none;">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <div>
+            <a data-bs-toggle="collapse" href="#iostat-charts-body" role="button"
+               aria-expanded="false" class="text-decoration-none" id="iostat-toggle">
+                ▶ 磁盘监控（iostat，设备层指标）
+            </a>
+        </div>
+        <small class="text-muted">iostat 为 Linux 块设备层统计，不等同于 FIO clat</small>
+    </div>
+    <div class="collapse" id="iostat-charts-body">
+        <div class="card-body">
+            <!-- 磁盘利用率 + 队列深度 -->
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                <h6 style="margin: 0;">磁盘利用率 + 队列深度</h6>
+                <button onclick="resetIostatZoom('util')"
+                        style="padding: 4px 12px; font-size: 12px; cursor: pointer; border: 1px solid #ccc; border-radius: 4px; background: white;">
+                    重置缩放
+                </button>
+            </div>
+            <canvas id="chart-iostat-util" height="60"></canvas>
+
+            <hr>
+
+            <!-- 设备层 I/O 延迟 -->
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                <h6 style="margin: 0;">设备层 I/O 延迟 (iostat await)</h6>
+                <button onclick="resetIostatZoom('await')"
+                        style="padding: 4px 12px; font-size: 12px; cursor: pointer; border: 1px solid #ccc; border-radius: 4px; background: white;">
+                    重置缩放
+                </button>
+            </div>
+            <canvas id="chart-iostat-await" height="60"></canvas>
+
+            <hr>
+
+            <!-- 设备层 IOPS -->
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                <h6 style="margin: 0;">设备层 IOPS (iostat)</h6>
+                <button onclick="resetIostatZoom('iops')"
+                        style="padding: 4px 12px; font-size: 12px; cursor: pointer; border: 1px solid #ccc; border-radius: 4px; background: white;">
+                    重置缩放
+                </button>
+            </div>
+            <canvas id="chart-iostat-iops" height="60"></canvas>
+
+            <hr>
+
+            <!-- 设备层带宽 -->
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                <h6 style="margin: 0;">设备层带宽 (iostat)</h6>
+                <button onclick="resetIostatZoom('bw')"
+                        style="padding: 4px 12px; font-size: 12px; cursor: pointer; border: 1px solid #ccc; border-radius: 4px; background: white;">
+                    重置缩放
+                </button>
+            </div>
+            <canvas id="chart-iostat-bw" height="60"></canvas>
+        </div>
+    </div>
+</div>
+
+        {# R2: 延迟分布直方图 #}
+        <div class="card fio-card mb-3" id="latDistCard" style="display:none;">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <div>
+                    <a data-bs-toggle="collapse" href="#latDistBody" role="button"
+                       aria-expanded="true" class="text-decoration-none" id="latDist-toggle">
+                        ▼ 延迟分布直方图
+                    </a>
+                </div>
+            </div>
+            <div class="collapse show" id="latDistBody">
+            <div class="card-body">
+                <p class="text-muted small mb-2">
+                    蓝色=正常区间，橙色=P90~P99（偏高），红色=超P99（毛刺）。分布越集中说明延迟越稳定，右侧散落红色说明有偶发高延迟。
+                </p>
+                <canvas id="latDistChart" height="80"></canvas>
+                <div id="latDistStats" class="small text-muted mt-2"></div>
+                <div id="latDistDiag" class="small mt-2" style="line-height:1.8;"></div>
+            </div>
+            </div>
+        </div>
+
+        {# R4: 性能衰减曲线 #}
+        <div class="card fio-card mb-3" id="degradationCard" style="display:none;">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <div>
+                    <a data-bs-toggle="collapse" href="#degradationBody" role="button"
+                       aria-expanded="true" class="text-decoration-none" id="degradation-toggle">
+                        ▼ 性能衰减分析
+                    </a>
+                </div>
+            </div>
+            <div class="collapse show" id="degradationBody">
+            <div class="card-body">
+                <p class="text-muted small mb-2">
+                    淡线=每秒原始 IOPS，粗线=滑动平均趋势。趋势线水平=性能稳定，下降=性能衰减。
+                </p>
+                <canvas id="degradationChart" height="80"></canvas>
+                <div id="degradationStats" class="small mt-2"></div>
+            </div>
+            </div>
+        </div>
+        {% endif %}
+
+        {# IO Model Overview card #}
+        {% if aggregated %}
+        <div class="card fio-card mb-3">
+            <div class="card-header">
+                ▼ IO模型概览
+            </div>
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <strong>{{ aggregated.io_model_count }}</strong> 个IO模型 /
+                        <strong>{{ sub_tasks|length }}</strong> 个子任务
+                        {% if aggregated.sub_task_explanation %}
+                        <small class="text-muted ms-2">{{ aggregated.sub_task_explanation }}</small>
+                        {% endif %}
+                    </div>
+                    {% if aggregated.comma_residual_detected %}
+                    <span class="badge bg-warning text-dark">
+                        检测到未展开子任务，部分IO模型参数含多值
+                    </span>
+                    {% endif %}
+                </div>
+                {% if aggregated.comma_residual_detected and aggregated.comma_residual_details %}
+                <div class="mt-2">
+                    <small class="text-warning">逗号残留明细：</small>
+                    <ul class="small text-muted mb-0">
+                        {% for detail in aggregated.comma_residual_details %}
+                        <li>{{ detail }}</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+        {% endif %}
+
+        {# Aggregation card #}
+        {% if aggregated and aggregated.node_count > 1 %}
+        <div class="card fio-card mb-3">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <div>
+                    ▼ 节点聚合视图 <small class="text-muted" style="font-size:var(--text-xs);">
+                        IOPS/BW 求和，时延 IOPS 加权平均，百分位取最大值
+                    </small>
+                </div>
+                <div class="btn-group btn-group-sm" role="group">
+                    <button type="button" class="btn btn-outline-primary active" onclick="switchAggView('node')" id="aggBtnNode">按节点</button>
+                    {% if aggregated.io_model_count and aggregated.io_model_count > 1 %}
+                    <button type="button" class="btn btn-outline-primary" onclick="switchAggView('io_model')" id="aggBtnIoModel">按IO模型</button>
+                    {% endif %}
+                    <button type="button" class="btn btn-outline-primary" onclick="switchAggView('all')" id="aggBtnAll">全部节点</button>
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="fio-table-wrapper">
+                {# By-node aggregation table #}
+                <table class="table table-sm fio-table" id="aggTableNode">
+                    <colgroup>
+                        <col style="width:12%">
+                        <col style="width:6%">
+                        <col style="width:9%">
+                        <col style="width:9%">
+                        <col style="width:9%">
+                        <col style="width:9%">
+                        <col style="width:9%">
+                        <col style="width:9%">
+                        <col style="width:9%">
+                        <col style="width:9%">
+                        <col style="width:10%">
+                    </colgroup>
+                    <thead>
+                        <tr>
+                            <th>节点</th>
+                            <th>子任务数</th>
+                            <th>IOPS</th>
+                            <th>IOPS_Read</th>
+                            <th>IOPS_Write</th>
+                            <th>BW(MB/s)</th>
+                            <th>Lat_Avg(us)</th>
+                            <th>P99(us)</th>
+                            <th>P99.9(us)</th>
+                            <th>P99.99(us)</th>
+                            <th>Max(us)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for agg in aggregated.by_node %}
+                        <tr>
+                            <td class="col-text">{{ agg.label }}</td>
+                            <td class="col-num">{{ agg.subtask_count }}</td>
+                            <td class="col-num">{{ agg.iops }}</td>
+                            <td class="col-num">{{ agg.iops_read|default('N/A', true) }}</td>
+                            <td class="col-num">{{ agg.iops_write|default('N/A', true) }}</td>
+                            <td class="col-num">{{ agg.bw }}</td>
+                            <td class="col-num">{{ agg.lat_avg }}</td>
+                            <td class="col-num">{{ agg.lat_99|default('N/A', true) }}</td>
+                            <td class="col-num">{{ agg.lat_999|default('N/A', true) }}</td>
+                            <td class="col-num">{{ agg.lat_9999|default('N/A', true) }}</td>
+                            <td class="col-num">{{ agg.lat_max|default('N/A', true) }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+
+                {# By-IO-model aggregation table #}
+                {% if aggregated.io_model_count and aggregated.io_model_count > 1 %}
+                <table class="table table-sm fio-table" id="aggTableModel" style="display:none;">
+                    <colgroup>
+                        <col style="width:14%">
+                        <col style="width:5%">
+                        <col style="width:8%">
+                        <col style="width:8%">
+                        <col style="width:8%">
+                        <col style="width:8%">
+                        <col style="width:8%">
+                        <col style="width:9%">
+                        <col style="width:9%">
+                        <col style="width:9%">
+                        <col style="width:9%">
+                    </colgroup>
+                    <thead>
+                        <tr>
+                            <th>IO模型</th>
+                            <th>子任务数</th>
+                            <th>设备</th>
+                            <th>IOPS</th>
+                            <th>IOPS_Read</th>
+                            <th>IOPS_Write</th>
+                            <th>BW(MB/s)</th>
+                            <th>Lat_Avg(us)</th>
+                            <th>P99(us)</th>
+                            <th>P99.9(us)</th>
+                            <th>P99.99(us)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for agg in aggregated.by_io_model %}
+                        <tr>
+                            <td class="col-text"><strong>{{ agg.label }}</strong></td>
+                            <td class="col-num">{{ agg.subtask_count }}{% if agg.sub_task_breakdown %}<small class="text-muted d-block" style="font-size:var(--text-xs);">{{ agg.sub_task_breakdown }}</small>{% endif %}</td>
+                            <td class="col-text" style="font-size:var(--text-xs);">{{ agg.devices }}</td>
+                            <td class="col-num">{{ agg.iops }}</td>
+                            <td class="col-num">{{ agg.iops_read|default('N/A', true) }}</td>
+                            <td class="col-num">{{ agg.iops_write|default('N/A', true) }}</td>
+                            <td class="col-num">{{ agg.bw }}</td>
+                            <td class="col-num">{{ agg.lat_avg }}</td>
+                            <td class="col-num">{{ agg.lat_99|default('N/A', true) }}</td>
+                            <td class="col-num">{{ agg.lat_999|default('N/A', true) }}</td>
+                            <td class="col-num">{{ agg.lat_9999|default('N/A', true) }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+                {% endif %}
+
+                {# All-nodes aggregation table #}
+                <table class="table table-sm fio-table" id="aggTableAll" style="display:none;">
+                    <colgroup>
+                        <col style="width:12%">
+                        <col style="width:6%">
+                        <col style="width:9%">
+                        <col style="width:9%">
+                        <col style="width:9%">
+                        <col style="width:9%">
+                        <col style="width:9%">
+                        <col style="width:9%">
+                        <col style="width:9%">
+                        <col style="width:9%">
+                        <col style="width:10%">
+                    </colgroup>
+                    <thead>
+                        <tr>
+                            <th>聚合范围</th>
+                            <th>子任务数</th>
+                            <th>IOPS</th>
+                            <th>IOPS_Read</th>
+                            <th>IOPS_Write</th>
+                            <th>BW(MB/s)</th>
+                            <th>Lat_Avg(us)</th>
+                            <th>P99(us)</th>
+                            <th>P99.9(us)</th>
+                            <th>P99.99(us)</th>
+                            <th>Max(us)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% if aggregated.total %}
+                        <tr class="table-info">
+                            <td class="col-text"><strong>{{ aggregated.total.label }}</strong></td>
+                            <td class="col-num">{{ aggregated.total.subtask_count }}</td>
+                            <td class="col-num"><strong>{{ aggregated.total.iops }}</strong></td>
+                            <td class="col-num">{{ aggregated.total.iops_read|default('N/A', true) }}</td>
+                            <td class="col-num">{{ aggregated.total.iops_write|default('N/A', true) }}</td>
+                            <td class="col-num"><strong>{{ aggregated.total.bw }}</strong></td>
+                            <td class="col-num">{{ aggregated.total.lat_avg }}</td>
+                            <td class="col-num">{{ aggregated.total.lat_99|default('N/A', true) }}</td>
+                            <td class="col-num">{{ aggregated.total.lat_999|default('N/A', true) }}</td>
+                            <td class="col-num">{{ aggregated.total.lat_9999|default('N/A', true) }}</td>
+                            <td class="col-num">{{ aggregated.total.lat_max|default('N/A', true) }}</td>
+                        </tr>
+                        {% endif %}
+                    </tbody>
+                </table>
+                </div>
+            </div>
+        </div>
+        {% elif aggregated and aggregated.node_count == 1 and aggregated.total %}
+        <div class="card fio-card mb-3">
+            <div class="card-header">
+                ▼ 节点聚合视图 <small class="text-muted" style="font-size:var(--text-xs);">
+                    单节点，IOPS/BW 求和，时延 IOPS 加权平均，百分位取最大值
+                </small>
+            </div>
+            <div class="card-body">
+                <div class="fio-table-wrapper">
+                <table class="table table-sm fio-table">
+                    <colgroup>
+                        <col style="width:12%">
+                        <col style="width:6%">
+                        <col style="width:9%">
+                        <col style="width:9%">
+                        <col style="width:9%">
+                        <col style="width:9%">
+                        <col style="width:9%">
+                        <col style="width:9%">
+                        <col style="width:9%">
+                        <col style="width:9%">
+                        <col style="width:10%">
+                    </colgroup>
+                    <thead>
+                        <tr>
+                            <th>节点</th>
+                            <th>子任务数</th>
+                            <th>IOPS</th>
+                            <th>IOPS_Read</th>
+                            <th>IOPS_Write</th>
+                            <th>BW(MB/s)</th>
+                            <th>Lat_Avg(us)</th>
+                            <th>P99(us)</th>
+                            <th>P99.9(us)</th>
+                            <th>P99.99(us)</th>
+                            <th>Max(us)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for agg in aggregated.by_node %}
+                        <tr>
+                            <td class="col-text">{{ agg.label }}</td>
+                            <td class="col-num">{{ agg.subtask_count }}</td>
+                            <td class="col-num">{{ agg.iops }}</td>
+                            <td class="col-num">{{ agg.iops_read|default('N/A', true) }}</td>
+                            <td class="col-num">{{ agg.iops_write|default('N/A', true) }}</td>
+                            <td class="col-num">{{ agg.bw }}</td>
+                            <td class="col-num">{{ agg.lat_avg }}</td>
+                            <td class="col-num">{{ agg.lat_99|default('N/A', true) }}</td>
+                            <td class="col-num">{{ agg.lat_999|default('N/A', true) }}</td>
+                            <td class="col-num">{{ agg.lat_9999|default('N/A', true) }}</td>
+                            <td class="col-num">{{ agg.lat_max|default('N/A', true) }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
+        {# v3 Summary: P99/P999/Max per sub-task #}
+        {% if sub_tasks and sub_tasks|length > 0 %}
+        <div class="card fio-card mb-3">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <div>
+                    <a data-bs-toggle="collapse" href="#summaryBody" role="button"
+                       aria-expanded="true" class="text-decoration-none" id="summary-toggle">
+                        ▼ 子任务汇总指标 <small class="text-muted" style="font-size:var(--text-xs);">（百分位仅支持汇总，不支持秒级趋势）</small>
+                    </a>
+                </div>
+            </div>
+            <div class="collapse show" id="summaryBody">
+            <div class="card-body">
+                <div class="fio-table-wrapper">
+                <table class="table table-sm fio-table">
+                    <colgroup>
+                        <col style="width:8%">
+                        <col style="width:8%">
+                        <col style="width:10%">
+                        <col style="width:10%">
+                        <col style="width:10%">
+                        <col style="width:10%">
+                        <col style="width:10%">
+                        <col style="width:10%">
+                        <col style="width:12%">
+                    </colgroup>
+                    <thead>
+                        <tr>
+                            <th>执行组</th>
+                            <th>设备</th>
+                            <th>IOPS_Read</th>
+                            <th>IOPS_Write</th>
+                            <th>Read_Lat(us)</th>
+                            <th>Write_Lat(us)</th>
+                            <th>P99(us)</th>
+                            <th>P99.9(us)</th>
+                            <th>Max(us)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for st in sub_tasks %}
+                        <tr>
+                            <td>{{ st.exec_order }}</td>
+                            <td>{{ st.device }}</td>
+                            <td class="col-num">{{ st.iops_read|default('N/A', true) }}</td>
+                            <td class="col-num">{{ st.iops_write|default('N/A', true) }}</td>
+                            <td class="col-num">{{ st.read_lat|default('N/A', true) }}</td>
+                            <td class="col-num">{{ st.write_lat|default('N/A', true) }}</td>
+                            <td class="col-num">{{ st.lat_99|default('N/A', true) }}</td>
+                            <td class="col-num">{{ st.lat_999|default('N/A', true) }}</td>
+                            <td class="col-num">{{ st.lat_max|default('N/A', true) }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+                </div>
+            </div>
+            </div>
+        </div>
+
+        <div class="card fio-card mb-3">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <div>
+                    <a data-bs-toggle="collapse" href="#subtaskDetailBody" role="button"
+                       aria-expanded="true" class="text-decoration-none" id="subtaskDetail-toggle">
+                        ▼ 子任务明细
+                    </a>
+                </div>
+                <button class="btn btn-sm btn-outline-warning" id="batchRerunBtn"
+                        style="display:none;" onclick="batchRerunSubs()">
+                    批量复跑 (<span id="rerunCount">0</span>)
+                </button>
+            </div>
+            <div class="collapse show" id="subtaskDetailBody">
+            <div class="card-body">
+                <div class="fio-table-wrapper">
+                <table class="table table-striped table-sm fio-table">
+                    <colgroup>
+                        <col style="width: 3%">   <!-- checkbox -->
+                        <col style="width: 4%">   <!-- 执行组 -->
+                        <col style="width: 10%">  <!-- 场景 -->
+                        <col style="width: 6%">   <!-- 节点 -->
+                        <col style="width: 6%">   <!-- 设备 -->
+                        <col style="width: 5%">   <!-- 状态 -->
+                        <col style="width: 4%">   <!-- 返回码 -->
+                        <col style="width: 8%">   <!-- IOPS -->
+                        <col style="width: 7%">   <!-- 带宽 -->
+                        <col style="width: 9%">   <!-- 平均时延 -->
+                        <col style="width: 7%">   <!-- P99 -->
+                        <col style="width: 7%">   <!-- P99.9 -->
+                        <col style="width: 7%">   <!-- P99.99 -->
+                        <col style="width: 7%">   <!-- Max -->
+                        <col style="width: 5%">   <!-- FIO版本 -->
+                        <col style="width: 4%">   <!-- 操作 -->
+                    </colgroup>
+                    <thead>
+                        <tr>
+                            <th style="width:3%"><input type="checkbox" id="selectAllSubs" onclick="toggleSubSelectAll(this)"></th>
+                            <th>执行组</th>
+                            <th>场景</th>
+                            <th>节点</th>
+                            <th>设备</th>
+                            <th>状态</th>
+                            <th>返回码</th>
+                            <th>IOPS</th>
+                            <th>带宽 (MB/s)</th>
+                            <th>平均时延 (us)</th>
+                            <th>P99 (us)</th>
+                            <th>P99.9 (us)</th>
+                            <th>P99.99 (us)</th>
+                            <th>Max (us)</th>
+                            <th>FIO版本</th>
+                            <th>操作</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for st in sub_tasks %}
+                        <tr>
+                            <td><input type="checkbox" class="subCheck" value="{{ st.id }}"></td>
+                            <td>{{ st.exec_order }}</td>
+                            <td class="truncate col-text" title="{{ st.scenario_name }}">
+                                {{ st.scenario_name }}
+                                {% if st.fio_bs %}
+                                    <br>
+                                    <span class="tag">{{ st.fio_bs }}</span>
+                                    <span class="tag">{{ st.fio_rw }}</span>
+                                    <span class="tag">{{ st.fio_iodepth }}D</span>
+                                {% endif %}
+                            </td>
+                            <td class="truncate col-text" title="{{ st.node_name or st.node_id }}">{{ st.node_name or st.node_id }}</td>
+                            <td class="truncate col-text" title="{{ st.device }}">{{ st.device }}</td>
+                            <td>
+                                {% if st.status == 'completed' %}
+                                    <span class="fio-badge fio-badge-success">已完成</span>
+                                {% elif st.status == 'running' %}
+                                    <span class="fio-badge fio-badge-primary">运行中</span>
+                                {% elif st.status == 'pending' %}
+                                    <span class="fio-badge fio-badge-muted">等待中</span>
+                                {% elif st.status == 'failed' %}
+                                    <span class="fio-badge fio-badge-danger">失败</span>
+                                {% else %}
+                                    <span class="fio-badge fio-badge-muted">{{ st.status }}</span>
+                                {% endif %}
+                            </td>
+                            <td class="col-num">
+                                {% if st.fio_exit_code is defined and st.fio_exit_code is not none %}
+                                    {% if st.fio_exit_code == 0 %}
+                                        <span class="fio-badge fio-badge-success">0</span>
+                                    {% elif st.fio_exit_code == -1 %}
+                                        <span class="text-muted">—</span>
+                                    {% else %}
+                                        <span class="fio-badge fio-badge-danger">{{ st.fio_exit_code }}</span>
+                                    {% endif %}
+                                {% else %}
+                                    <span class="text-muted">—</span>
+                                {% endif %}
+                            </td>
+                            <td class="col-num" data-fmt="iops-combined" data-r="{{ st.iops_read }}" data-w="{{ st.iops_write }}" data-val="{{ st.iops }}">{{ st.iops_read is not none and st.iops_write is not none and '<div>' ~ 'R: ' ~ st.iops_read|round(1)|string ~ '</div><div>' ~ 'W: ' ~ st.iops_write|round(1)|string ~ '</div>' or st.iops|default('N/A', true) }}</td>
+                            <td class="col-num" data-fmt="bw" data-val="{{ st.bw }}">{{ st.bw|default('N/A', true) }}</td>
+                            <td class="col-num" data-fmt="lat-combined" data-r="{{ st.read_lat }}" data-w="{{ st.write_lat }}" data-val="{{ st.lat_avg }}">{{ st.read_lat is not none and st.write_lat is not none and '<div>' ~ 'R: ' ~ st.read_lat|round(1)|string ~ ' us</div><div>' ~ 'W: ' ~ st.write_lat|round(1)|string ~ ' us</div>' or st.lat_avg|default('N/A', true) }}</td>
+                            <td class="col-num" data-fmt="lat" data-val="{{ st.lat_99 }}">{{ st.lat_99|default('N/A', true) }}</td>
+                            <td class="col-num" data-fmt="lat" data-val="{{ st.lat_999 }}">{{ st.lat_999|default('N/A', true) }}</td>
+                            <td class="col-num" data-fmt="lat" data-val="{{ st.lat_9999 }}">{{ st.lat_9999|default('N/A', true) }}</td>
+                            <td class="col-num" data-fmt="lat" data-val="{{ st.lat_max }}">{{ st.lat_max|default('N/A', true) }}</td>
+                            <td class="col-num">{{ st.fio_version|default('N/A', true) }}</td>
+                            <td>
+                                {% if task.status in ('completed', 'partial_failed', 'failed') %}
+                                <button class="btn btn-sm btn-outline-primary"
+                                        onclick="rerunSubTask({{ task.id }}, {{ st.id }}, this)"
+                                        {% if task.status == 'running' %}disabled{% endif %}>
+                                    复跑
+                                </button>
+                                <button class="btn btn-sm btn-outline-secondary"
+                                        onclick="showRemoteLog({{ task.id }}, {{ st.id }})">
+                                    日志
+                                </button>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="16" class="text-center text-muted">暂无子任务</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+                </div>
+            </div>
+            </div>
+        </div>
+        {% else %}
+        <div class="card fio-card mb-3">
+            <div class="card-header">
+                <h5 class="mb-0">各节点明细</h5>
+            </div>
+            <div class="card-body">
+                <div class="fio-table-wrapper">
+                <table class="table table-striped table-sm fio-table">
+                    <colgroup>
+                        <col style="width: 10%">
+                        <col style="width: 11%">
+                        <col style="width: 10%">
+                        <col style="width: 10%">
+                        <col style="width: 10%">
+                        <col style="width: 11%">
+                        <col style="width: 12%">
+                        <col style="width: 16%">
+                    </colgroup>
+                    <thead>
+                        <tr>
+                            <th>节点</th>
+                            <th>主机</th>
+                            <th>设备</th>
+                            <th>IO模型</th>
+                            <th>IOPS</th>
+                            <th>带宽 (MB/s)</th>
+                            <th>平均时延 (us)</th>
+                            <th>TP99时延 (us, 累计)</th>
+                        </tr>
+                    </thead>
+                    <tbody id="resultsBody">
+                        {% for result in results %}
+                        <tr>
+                            <td class="truncate col-text" title="{{ result.node_name or result.node_id }}">{{ result.node_name or result.node_id }}</td>
+                            <td class="truncate col-text" title="{{ result.host or '-' }}">{{ result.host or '-' }}</td>
+                            <td class="truncate col-text" title="{{ result.device }}">{{ result.device }}</td>
+                            <td class="truncate col-text">
+                                {% if result.sub_task_id and result.fio_bs %}
+                                    <span class="tag">{{ result.fio_bs }}</span>
+                                    <span class="tag">{{ result.fio_rw }}</span>
+                                    <span class="tag">{{ result.fio_iodepth }}D</span>
+                                {% elif result.sub_task_id %}
+                                    <span class="text-muted">-</span>
+                                {% else %}
+                                    <span class="text-muted">-</span>
+                                {% endif %}
+                            </td>
+                            <td class="col-num">{{ result.iops|default('-', true) }}</td>
+                            <td class="col-num">{{ result.bw|default('-', true) }}</td>
+                            <td class="col-num">{{ result.lat_avg|default('-', true) }}</td>
+                            <td class="col-num">{{ result.lat_99|default('-', true) }}</td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="8" class="text-center text-muted">暂无结果数据</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
+        {% if environment %}
+        <div class="card fio-card mb-3">
+            <div class="card-header">
+                <h5 class="mb-0">环境信息</h5>
+            </div>
+            <div class="card-body">
+                <table class="table table-borderless">
+                    {% if environment.version %}
+                    <tr>
+                        <th style="width: 150px;">存储版本</th>
+                        <td>{{ environment.version }}</td>
+                    </tr>
+                    {% endif %}
+                    {% if environment.notes %}
+                    <tr>
+                        <th>备注</th>
+                        <td>{{ environment.notes }}</td>
+                    </tr>
+                    {% endif %}
+                    {% if environment.cluster_info %}
+                    <tr>
+                        <th>集群信息</th>
+                        <td><pre class="mb-0">{{ environment.cluster_info }}</pre></td>
+                    </tr>
+                    {% endif %}
+                    {% if environment.pool_config %}
+                    <tr>
+                        <th>池配置</th>
+                        <td><pre class="mb-0">{{ environment.pool_config }}</pre></td>
+                    </tr>
+                    {% endif %}
+                </table>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+    <div class="col-md-4">
+        <div class="card fio-card">
+            <div class="card-header">
+                <h5 class="mb-0">操作</h5>
+            </div>
+            <div class="card-body">
+                <!-- 通用重发按钮（始终可见） -->
+                <div class="d-grid gap-2 mb-3">
+                    <a href="/tasks/create?clone_from={{ task.id }}" class="btn btn-outline-primary btn-sm">🔄 重发</a>
+                </div>
+
+                {% if task.status in ['completed', 'partial_failed', 'failed', 'stopped', 'cancelled', 'timeout', 'collect_failed', 'force_stopped'] %}
+                <div class="d-grid gap-2 mb-3">
+                    <button class="btn btn-primary" onclick="resumeRunTask({{ task.id }})">▶ 继续运行</button>
+                    <button class="btn btn-warning" onclick="rerunTask({{ task.id }})">🔄 重新运行</button>
+                </div>
+                {% endif %}
+
+                {% if task.status in ['running', 'checking', 'pending'] %}
+                <div class="d-grid gap-2 mb-3">
+                    <button class="btn btn-warning" onclick="stopTask({{ task.id }})">停止并采集数据</button>
+                    <button class="btn btn-danger" onclick="cancelTask({{ task.id }})">取消任务</button>
+                </div>
+                {% endif %}
+
+                {% if task.status in ('completed', 'partial_failed') %}
+                <div class="d-grid gap-2 mb-3">
+                    <div class="btn-group">
+                        <a href="{{ url_for('tasks.api_export_task', task_id=task.id, format='xlsx') }}"
+                           class="btn btn-outline-info btn-sm">导出 Excel</a>
+                        <a href="{{ url_for('tasks.api_export_task', task_id=task.id, format='csv') }}"
+                           class="btn btn-outline-secondary btn-sm">导出 CSV</a>
+                        <a href="{{ url_for('tasks.api_task_report', task_id=task.id) }}"
+                           class="btn btn-outline-danger btn-sm">导出报告 (PDF)</a>
+                    </div>
+                </div>
+                <div class="d-grid gap-2 mb-3">
+                    <a id="downloadLogsBtn" href="/api/tasks/{{ task.id }}/download_logs"
+                       class="btn btn-outline-success btn-sm" onclick="return handleDownloadLogs(event)">
+                       下载日志</a>
+                    <small id="logCollectStatus" class="text-muted"></small>
+                </div>
+                <div class="d-grid gap-2 mb-3">
+                    <a href="{{ url_for('baselines.set_baseline_page', task_id=task.id) }}" class="btn btn-primary">设为基线</a>
+                    <button class="btn btn-success" onclick="openBaselineEntryModal({{ task.id }})">录入基线</button>
+                </div>
+                {% if baseline %}
+                <div class="d-grid gap-2 mb-3">
+                    <a href="{{ url_for('baselines.compare_with_baseline', task_id=task.id) }}" class="btn btn-outline-primary">与基线对比</a>
+                </div>
+                {% endif %}
+                {% endif %}
+                <div class="d-grid gap-2">
+                    <a href="{{ url_for('tasks.task_list_page') }}" class="btn btn-outline-secondary">返回列表</a>
+                </div>
+            </div>
+        </div>
+
+        {% if baseline %}
+        <div class="card fio-card mt-4">
+            <div class="card-header">
+                <h5 class="mb-0">当前基线</h5>
+            </div>
+            <div class="card-body">
+                <p><strong>基线任务:</strong> {{ baseline.task_name }}</p>
+                <p><strong>描述:</strong> {{ baseline.description or '-' }}</p>
+                <p><strong>创建时间:</strong> {{ baseline.created_at[:16] }}</p>
+                <a href="{{ url_for('baselines.compare_with_baseline', task_id=task.id) }}" class="btn btn-sm btn-outline-primary">查看对比</a>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- 录入基线模态框 -->
+<div class="modal fade" id="baselineEntryModal" tabindex="-1" aria-labelledby="baselineEntryModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-centered">
+        <div class="modal-content" style="background: var(--fio-card-bg, #1e293b); color: #e2e8f0;">
+            <div class="modal-header" style="border-bottom: 1px solid #334155;">
+                <h5 class="modal-title" id="baselineEntryModalLabel">录入基线</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="row">
+                    <!-- 左侧：归属信息 -->
+                    <div class="col-md-4" style="border-right: 1px solid #334155; padding-right: 16px;">
+                        <h6 class="mb-3 text-info">归属信息</h6>
+                        <div class="mb-3">
+                            <label class="form-label">分类 <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="beCategory" list="beCategoryList"
+                                   placeholder="选择或输入分类" style="background: #0f172a; color: #e2e8f0; border-color: #334155;">
+                            <datalist id="beCategoryList"></datalist>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">版本 <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="beVersion" list="beVersionList"
+                                   placeholder="选择或输入版本" style="background: #0f172a; color: #e2e8f0; border-color: #334155;">
+                            <datalist id="beVersionList"></datalist>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">环境名称 <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="beEnvName" list="beEnvList"
+                                   placeholder="选择或输入环境名称" style="background: #0f172a; color: #e2e8f0; border-color: #334155;">
+                            <datalist id="beEnvList"></datalist>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">数据粒度</label>
+                            <div>
+                                <div class="form-check form-check-inline">
+                                    <input class="form-check-input" type="radio" name="beGranularity" id="beGranTask" value="task_summary" checked onchange="refreshPrefill()">
+                                    <label class="form-check-label" for="beGranTask">任务级汇总</label>
+                                </div>
+                                <div class="form-check form-check-inline">
+                                    <input class="form-check-input" type="radio" name="beGranularity" id="beGranSub" value="subtask_detail" onchange="refreshPrefill()">
+                                    <label class="form-check-label" for="beGranSub">子任务明细</label>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 右侧：性能数据预填表单 -->
+                    <div class="col-md-8" style="padding-left: 16px;">
+                        <h6 class="mb-3 text-info">性能数据预填（可编辑）</h6>
+                        <div id="beNoDataHint" class="alert alert-warning" style="display:none;">无法自动读取性能数据，请手动填写</div>
+                        <div class="table-responsive" style="max-height: 400px; overflow-y: auto;">
+                            <table class="table table-sm table-bordered" style="font-size: 0.85rem;">
+                                <thead style="position: sticky; top: 0; z-index: 1; background: #1e293b;">
+                                    <tr>
+                                        <th>测试用例</th>
+                                        <th>IOPS *</th>
+                                        <th>BW(MB/s)</th>
+                                        <th>Lat(ms)</th>
+                                        <th>P99(ms)</th>
+                                        <th>P99.99(ms)</th>
+                                        <th>Max(ms)</th>
+                                        <th>读IOPS</th>
+                                        <th>写IOPS</th>
+                                        <th>读BW</th>
+                                        <th>写BW</th>
+                                        <th>IO深度</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="bePerfTableBody"></tbody>
+                            </table>
+                        </div>
+                        <div id="beExistingHint" class="alert alert-info mt-2" style="display:none;"></div>
+                    </div>
+                </div>
+
+                <!-- 结果反馈区 -->
+                <div id="beResultArea" class="mt-3" style="display:none;">
+                    <hr style="border-color: #334155;">
+                    <div id="beResultContent"></div>
+                </div>
+            </div>
+            <div class="modal-footer" style="border-top: 1px solid #334155;">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-success" id="beSubmitBtn" onclick="submitBaselineEntry()">确认录入</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/hammer.js/2.0.8/hammer.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/chartjs-plugin-zoom/2.0.1/chartjs-plugin-zoom.min.js"></script>
+<script>
+const taskId = {{ task.id }};
+const initialStatus = '{{ task.status }}';
+let pollInterval = null;
+const aggregatedData = {{ aggregated | tojson if aggregated else 'null' }};
+const taskNameStr = '{{ task.name | replace("'", "\\'") }}';
+const envVersionStr = '{{ environment.version if environment and environment.version else "" }}';
+
+// ==================== 录入基线功能 ====================
+let beModal = null;
+let beCategoriesCache = [];
+let beVersionsCache = [];
+let beSelectedCategoryId = null;
+let beSelectedVersionId = null;
+
+function openBaselineEntryModal(tid) {
+    if (!aggregatedData || (!aggregatedData.total && !aggregatedData.by_io_model)) {
+        alert('无可用性能数据，无法录入基线');
+        return;
+    }
+    if (!beModal) {
+        beModal = new bootstrap.Modal(document.getElementById('baselineEntryModal'));
+    }
+    document.getElementById('beResultArea').style.display = 'none';
+    document.getElementById('beExistingHint').style.display = 'none';
+    document.getElementById('beCategory').value = '';
+    document.getElementById('beVersion').value = envVersionStr || '';
+    document.getElementById('beEnvName').value = '';
+    beSelectedCategoryId = null;
+    beSelectedVersionId = null;
+    document.querySelector('input[name="beGranularity"][value="task_summary"]').checked = true;
+    refreshPrefill();
+    loadBaselineCategories();
+    beModal.show();
+}
+
+function loadBaselineCategories() {
+    fetch('/api/baseline-data/categories')
+        .then(r => r.json())
+        .then(data => {
+            if (data.success && data.categories) {
+                beCategoriesCache = data.categories;
+                const dl = document.getElementById('beCategoryList');
+                dl.innerHTML = '';
+                data.categories.forEach(c => {
+                    const opt = document.createElement('option');
+                    opt.value = c.name;
+                    dl.appendChild(opt);
+                });
+            }
+        })
+        .catch(() => {
+            // 降级：下拉为空但可手动输入
+        });
+}
+
+function onCategoryChange() {
+    const name = document.getElementById('beCategory').value.trim();
+    beSelectedCategoryId = null;
+    beSelectedVersionId = null;
+    beVersionsCache = [];
+    document.getElementById('beVersionList').innerHTML = '';
+    document.getElementById('beEnvList').innerHTML = '';
+    document.getElementById('beVersion').value = '';
+    document.getElementById('beEnvName').value = '';
+    const found = beCategoriesCache.find(c => c.name === name);
+    if (found) {
+        beSelectedCategoryId = found.id;
+        fetch('/api/baseline-data/versions?category_id=' + found.id)
+            .then(r => r.json())
+            .then(data => {
+                if (data.success && data.versions) {
+                    beVersionsCache = data.versions;
+                    const dl = document.getElementById('beVersionList');
+                    dl.innerHTML = '';
+                    data.versions.forEach(v => {
+                        const opt = document.createElement('option');
+                        opt.value = v.version;
+                        dl.appendChild(opt);
+                    });
+                }
+            })
+            .catch(() => {});
+    }
+}
+
+function onVersionChange() {
+    const ver = document.getElementById('beVersion').value.trim();
+    beSelectedVersionId = null;
+    document.getElementById('beEnvList').innerHTML = '';
+    document.getElementById('beEnvName').value = '';
+    if (!ver) return;
+    const found = beVersionsCache.find(v => v.version === ver);
+    if (!found) return;
+    beSelectedVersionId = found.id;
+    fetch('/api/baseline-data/environments?version_id=' + found.id)
+        .then(r => r.json())
+        .then(data => {
+            if (data.success && data.environments) {
+                const dl = document.getElementById('beEnvList');
+                dl.innerHTML = '';
+                data.environments.forEach(e => {
+                    const opt = document.createElement('option');
+                    opt.value = e.env_name;
+                    dl.appendChild(opt);
+                });
+            }
+        })
+        .catch(() => {});
+}
+
+function refreshPrefill() {
+    const tbody = document.getElementById('bePerfTableBody');
+    const noDataHint = document.getElementById('beNoDataHint');
+    tbody.innerHTML = '';
+    if (!aggregatedData) {
+        noDataHint.style.display = 'block';
+        return;
+    }
+    noDataHint.style.display = 'none';
+    const granularity = document.querySelector('input[name="beGranularity"]:checked').value;
+    let rows = [];
+    if (granularity === 'task_summary' && aggregatedData.total) {
+        const t = aggregatedData.total;
+        rows.push({
+            test_case: taskNameStr + '_汇总',
+            iops: t.iops || 0,
+            bw_mbs: t.bw || 0,
+            lat_ms: round2((t.lat_avg || 0) / 1000),
+            lat_99_ms: round2((t.lat_99 || 0) / 1000),
+            lat_p9999_ms: round2((t.lat_9999 || 0) / 1000),
+            lat_max_ms: round2((t.lat_max || 0) / 1000),
+            read_iops: t.iops_read || 0,
+            write_iops: t.iops_write || 0,
+            read_bw_mbs: t.bw_read || 0,
+            write_bw_mbs: t.bw_write || 0,
+            iodepth: extractIodepth(),
+        });
+    } else if (granularity === 'subtask_detail' && aggregatedData.by_io_model) {
+        aggregatedData.by_io_model.forEach(agg => {
+            rows.push({
+                test_case: agg.label || '',
+                iops: agg.iops || 0,
+                bw_mbs: agg.bw || 0,
+                lat_ms: round2((agg.lat_avg || 0) / 1000),
+                lat_99_ms: round2((agg.lat_99 || 0) / 1000),
+                lat_p9999_ms: round2((agg.lat_9999 || 0) / 1000),
+                lat_max_ms: round2((agg.lat_max || 0) / 1000),
+                read_iops: agg.iops_read || 0,
+                write_iops: agg.iops_write || 0,
+                read_bw_mbs: agg.bw_read || 0,
+                write_bw_mbs: agg.bw_write || 0,
+                iodepth: extractIodepth(),
+            });
+        });
+    }
+    if (rows.length === 0) {
+        noDataHint.style.display = 'block';
+        return;
+    }
+    const fields = ['test_case','iops','bw_mbs','lat_ms','lat_99_ms','lat_p9999_ms','lat_max_ms','read_iops','write_iops','read_bw_mbs','write_bw_mbs','iodepth'];
+    rows.forEach((row, idx) => {
+        const tr = document.createElement('tr');
+        fields.forEach(f => {
+            const td = document.createElement('td');
+            if (f === 'test_case') {
+                td.textContent = row[f];
+                td.style.fontSize = '0.8rem';
+            } else {
+                const input = document.createElement('input');
+                input.type = 'text';
+                input.value = row[f] !== null && row[f] !== undefined ? row[f] : '';
+                input.style.width = '70px';
+                input.style.background = '#0f172a';
+                input.style.color = '#e2e8f0';
+                input.style.border = '1px solid #334155';
+                input.style.borderRadius = '3px';
+                input.dataset.row = idx;
+                input.dataset.field = f;
+                td.appendChild(input);
+            }
+            tr.appendChild(td);
+        });
+        tbody.appendChild(tr);
+    });
+}
+
+function round2(v) {
+    return Math.round(v * 100) / 100;
+}
+
+function extractIodepth() {
+    if (typeof subTaskData !== 'undefined' && subTaskData && subTaskData.length > 0) {
+        for (let i = 0; i < subTaskData.length; i++) {
+            if (subTaskData[i].fio_iodepth) return subTaskData[i].fio_iodepth;
+        }
+    }
+    return '';
+}
+
+function collectEntries() {
+    const tbody = document.getElementById('bePerfTableBody');
+    const rows = tbody.querySelectorAll('tr');
+    const entries = [];
+    rows.forEach(tr => {
+        const entry = {};
+        const cells = tr.querySelectorAll('td');
+        entry['test_case'] = cells[0].textContent;
+        const inputs = tr.querySelectorAll('input');
+        inputs.forEach(inp => {
+            const field = inp.dataset.field;
+            let val = inp.value.trim();
+            if (val === '') {
+                entry[field] = null;
+            } else if (field === 'iodepth') {
+                entry[field] = parseInt(val) || null;
+            } else {
+                entry[field] = parseFloat(val);
+                if (isNaN(entry[field])) entry[field] = null;
+            }
+        });
+        entries.push(entry);
+    });
+    return entries;
+}
+
+function submitBaselineEntry() {
+    const category = document.getElementById('beCategory').value.trim();
+    const version = document.getElementById('beVersion').value.trim();
+    const envName = document.getElementById('beEnvName').value.trim();
+
+    if (!category) { document.getElementById('beCategory').focus(); alert('请填写分类'); return; }
+    if (!version) { document.getElementById('beVersion').focus(); alert('请填写版本'); return; }
+    if (!envName) { document.getElementById('beEnvName').focus(); alert('请填写环境名称'); return; }
+
+    const entries = collectEntries();
+    if (entries.length === 0) { alert('无可用性能数据'); return; }
+    for (let i = 0; i < entries.length; i++) {
+        if (!entries[i].test_case || !entries[i].test_case.trim()) {
+            alert('第' + (i+1) + '条数据的测试用例标识不能为空'); return;
+        }
+        if (entries[i].iops === null || entries[i].iops === undefined) {
+            alert('第' + (i+1) + '条数据的 IOPS 为必填指标'); return;
+        }
+        if (entries[i].iops < 0) {
+            alert('第' + (i+1) + '条数据的 IOPS 应大于等于 0'); return;
+        }
+    }
+
+    const testCases = entries.map(e => e.test_case);
+    const submitBtn = document.getElementById('beSubmitBtn');
+    submitBtn.disabled = true;
+    submitBtn.textContent = '检查中...';
+
+    fetch('/api/baseline-data/check-existing', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({category, version, env_name: envName, test_cases: testCases}),
+    })
+    .then(r => r.json())
+    .then(data => {
+        if (!data.success) {
+            submitBtn.disabled = false;
+            submitBtn.textContent = '确认录入';
+            alert('检查失败: ' + (data.error || '未知错误'));
+            return;
+        }
+        if (data.existing_count > 0) {
+            const hint = document.getElementById('beExistingHint');
+            hint.style.display = 'block';
+            hint.textContent = '检测到 ' + data.existing_count + ' 条已有基线数据（'
+                + data.existing_items.map(x => x.test_case).join(', ')
+                + '），将执行更新。新建 ' + data.new_count + ' 条。';
+            if (!confirm('将更新 ' + data.existing_count + ' 条已有基线数据，新建 ' + data.new_count + ' 条，是否继续？')) {
+                submitBtn.disabled = false;
+                submitBtn.textContent = '确认录入';
+                return;
+            }
+        }
+        doEnterFromTask(category, version, envName, entries, submitBtn);
+    })
+    .catch(err => {
+        submitBtn.disabled = false;
+        submitBtn.textContent = '确认录入';
+        alert('网络错误: ' + err);
+    });
+}
+
+function doEnterFromTask(category, version, envName, entries, submitBtn) {
+    submitBtn.textContent = '录入中...';
+    const operator = 'admin';
+    fetch('/api/baseline-data/enter-from-task', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({
+            task_id: taskId,
+            category, version, env_name: envName,
+            entries, operator,
+        }),
+    })
+    .then(r => r.json())
+    .then(data => {
+        submitBtn.disabled = false;
+        submitBtn.textContent = '确认录入';
+        if (data.success) {
+            const res = data.result;
+            const resultArea = document.getElementById('beResultArea');
+            const resultContent = document.getElementById('beResultContent');
+            resultArea.style.display = 'block';
+            resultContent.innerHTML =
+                '<div class="alert alert-success">' +
+                '<strong>录入成功！</strong><br>' +
+                '新建分类 ' + res.new_categories + ' / 版本 ' + res.new_versions +
+                ' / 环境 ' + res.new_envs + '，' +
+                '新建条目 ' + res.new_entries + ' 个，更新条目 ' + res.updated_entries + ' 个。' +
+                '</div>' +
+                '<a href="/baselines?env_id=' + res.env_id + '" class="btn btn-outline-info btn-sm" target="_blank">查看基线</a>';
+        } else {
+            const resultArea = document.getElementById('beResultArea');
+            const resultContent = document.getElementById('beResultContent');
+            resultArea.style.display = 'block';
+            resultContent.innerHTML =
+                '<div class="alert alert-danger">' +
+                '<strong>录入失败</strong><br>' + (data.error || '未知错误') +
+                (data.detail ? '<br><small>' + data.detail + '</small>' : '') +
+                '</div>';
+        }
+    })
+    .catch(err => {
+        submitBtn.disabled = false;
+        submitBtn.textContent = '确认录入';
+        alert('网络错误: ' + err);
+    });
+}
+
+// 绑定归属信息变更事件
+document.addEventListener('DOMContentLoaded', function() {
+    const catInput = document.getElementById('beCategory');
+    const verInput = document.getElementById('beVersion');
+    if (catInput) catInput.addEventListener('change', onCategoryChange);
+    if (catInput) catInput.addEventListener('blur', onCategoryChange);
+    if (verInput) verInput.addEventListener('change', onVersionChange);
+    if (verInput) verInput.addEventListener('blur', onVersionChange);
+});
+
+// 数值格式化函数
+function fmtIOPS(v) {
+    if (v === null || v === undefined || v === '' || v === 'None' || v === 'null') return '-';
+    v = Number(v);
+    if (isNaN(v)) return '-';
+    if (v >= 1000000) return (v / 1000000).toFixed(1) + 'M';
+    if (v >= 10000) return (v / 1000).toFixed(1) + 'K';
+    return Math.round(v).toLocaleString();
+}
+function fmtLat(us) {
+    if (us === null || us === undefined || us === '' || us === 'None' || us === 'null') return '-';
+    us = Number(us);
+    if (isNaN(us)) return '-';
+    // 0 是有效值，正常显示为 "0 us"
+    if (us === 0) return '0 us';
+    if (us >= 1000) return (us / 1000).toFixed(1) + ' ms';
+    return us.toFixed(0) + ' us';
+}
+function fmtBW(v) {
+    if (v === null || v === undefined || v === '' || v === 'None' || v === 'null') return '-';
+    return Number(v).toFixed(1);
+}
+
+function getStatusBadge(status) {
+    const badges = {
+        'completed': '<span class="fio-badge fio-badge-success">已完成</span>',
+        'running': '<span class="fio-badge fio-badge-primary">运行中</span>',
+        'pending': '<span class="fio-badge fio-badge-muted">等待中</span>',
+        'checking': '<span class="fio-badge fio-badge-info">检查中</span>',
+        'partial_failed': '<span class="fio-badge fio-badge-warning">部分失败</span>',
+        'failed': '<span class="fio-badge fio-badge-danger">失败</span>',
+        'cancelled': '<span class="fio-badge fio-badge-muted">已取消</span>',
+        'stopped': '<span class="fio-badge fio-badge-warning">已停止</span>',
+        'stopping': '<span class="fio-badge fio-badge-info">停止中</span>'
+    };
+    return badges[status] || '<span class="fio-badge fio-badge-muted">' + status + '</span>';
+}
+
+function switchAggView(mode) {
+    var nodeTable = document.getElementById('aggTableNode');
+    var modelTable = document.getElementById('aggTableModel');
+    var allTable = document.getElementById('aggTableAll');
+    var btnNode = document.getElementById('aggBtnNode');
+    var btnModel = document.getElementById('aggBtnIoModel');
+    var btnAll = document.getElementById('aggBtnAll');
+    if (!nodeTable || !allTable) return;
+
+    nodeTable.style.display = 'none';
+    if (modelTable) modelTable.style.display = 'none';
+    allTable.style.display = 'none';
+    if (btnNode) btnNode.classList.remove('active');
+    if (btnModel) btnModel.classList.remove('active');
+    if (btnAll) btnAll.classList.remove('active');
+
+    if (mode === 'node') {
+        nodeTable.style.display = '';
+        if (btnNode) btnNode.classList.add('active');
+    } else if (mode === 'io_model') {
+        if (modelTable) modelTable.style.display = '';
+        if (btnModel) btnModel.classList.add('active');
+    } else {
+        allTable.style.display = '';
+        if (btnAll) btnAll.classList.add('active');
+    }
+}
+
+function formatSubTaskTable() {
+    document.querySelectorAll('.col-num[data-fmt]').forEach(function(td) {
+        var fmt = td.getAttribute('data-fmt');
+        var val = td.getAttribute('data-val');
+
+        if (fmt === 'iops-combined') {
+            var r = td.getAttribute('data-r');
+            var w = td.getAttribute('data-w');
+            if (r !== 'None' && r !== 'null' && w !== 'None' && w !== 'null' && r !== '' && w !== '') {
+                td.innerHTML = '<div>' + 'R: ' + fmtIOPS(r) + '</div><div>' + 'W: ' + fmtIOPS(w) + '</div>';
+            } else if (val && val !== 'None' && val !== 'null') {
+                td.textContent = fmtIOPS(val);
+            } else {
+                td.textContent = '-';
+            }
+        } else if (fmt === 'bw') {
+            // BW: 始终设置 textContent
+            if (val && val !== 'None' && val !== 'null' && val !== '') {
+                td.textContent = fmtBW(val);
+            } else {
+                td.textContent = '-';
+            }
+        } else if (fmt === 'lat-combined') {
+            var r = td.getAttribute('data-r');
+            var w = td.getAttribute('data-w');
+            if (r !== 'None' && r !== 'null' && w !== 'None' && w !== 'null' && r !== '' && w !== '') {
+                td.innerHTML = '<div>' + 'R: ' + fmtLat(r) + '</div><div>' + 'W: ' + fmtLat(w) + '</div>';
+            } else if (val && val !== 'None' && val !== 'null' && val !== '') {
+                td.textContent = fmtLat(val);
+            }
+        } else if (fmt === 'lat') {
+            // P99/P99.9/P99.99/Max: 始终设置 textContent，避免与 Jinja2 初始内容拼接
+            if (val && val !== 'None' && val !== 'null' && val !== '') {
+                td.textContent = fmtLat(val);
+            } else {
+                td.textContent = '-';
+            }
+        }
+    });
+}
+
+function updateTaskStatus(data) {
+    // 更新状态 badge
+    var statusEl = document.getElementById('task-status-badge');
+    if (statusEl) {
+        statusEl.textContent = data.status;
+        statusEl.className = 'fio-badge fio-badge-' +
+            (data.status === 'running' ? 'primary' :
+             data.status === 'completed' ? 'success' :
+             data.status === 'failed' ? 'danger' :
+             data.status === 'partial_failed' ? 'warning' : 'secondary');
+    }
+
+    // 更新汇总指标
+    if (data.total_iops !== null) {
+        document.getElementById('totalIops').textContent = data.total_iops;
+    }
+    if (data.total_bw !== null) {
+        document.getElementById('totalBw').textContent = data.total_bw;
+    }
+    if (data.avg_lat !== null) {
+        document.getElementById('avgLat').textContent = data.avg_lat;
+    }
+    if (data.avg_lat_99 !== null) {
+        document.getElementById('avgLat99').textContent = data.avg_lat_99;
+    }
+    if (data.error_msg) {
+        document.getElementById('errorRow').style.display = '';
+        document.getElementById('errorMsg').textContent = data.error_msg;
+    }
+
+    // 更新进度条（如果页面有）
+    var progressBar = document.getElementById('task-progress');
+    if (progressBar && data.progress !== undefined) {
+        progressBar.style.width = data.progress + '%';
+        progressBar.textContent = data.progress + '%';
+    }
+
+    // 更新进度日志（最近10行）
+    if (data.recent_logs && data.recent_logs.length > 0) {
+        const logEl = document.getElementById('progressLog');
+        if (logEl) {
+            logEl.textContent = data.recent_logs.join('\n');
+            const logCard = document.getElementById('progressLogCard');
+            if (logCard) logCard.scrollTop = logCard.scrollHeight;
+        }
+    } else if (data.progress_log) {
+        const logEl = document.getElementById('progressLog');
+        logEl.textContent = data.progress_log;
+        const logCard = document.getElementById('progressLogCard');
+        logCard.scrollTop = logCard.scrollHeight;
+    }
+
+    // 更新子任务状态
+    if (data.subtasks) {
+        data.subtasks.forEach(function(st) {
+            var stRow = document.getElementById('subtask_row_' + st.id);
+            if (stRow) {
+                var stBadge = stRow.querySelector('.fio-badge');
+                if (stBadge) {
+                    stBadge.textContent = st.status;
+                    stBadge.className = 'fio-badge fio-badge-' +
+                        (st.status === 'running' ? 'primary' :
+                         st.status === 'completed' ? 'success' :
+                         st.status === 'failed' ? 'danger' :
+                         st.status === 'partial_failed' ? 'warning' : 'secondary');
+                }
+            }
+        });
+    }
+
+    // 如果任务已完成或失败或取消，停止轮询并刷新页面
+    if (data.status === 'completed' || data.status === 'failed' || data.status === 'cancelled' || data.status === 'partial_failed' || data.status === 'stopped') {
+        if (pollInterval) {
+            clearInterval(pollInterval);
+            pollInterval = null;
+        }
+        // 短暂延迟后刷新页面以显示完整结果
+        setTimeout(() => {
+            location.reload();
+        }, 2000);
+    }
+}
+
+var lastChartRefresh = 0;
+
+function pollTaskStatus() {
+    fetch(`/api/tasks/${taskId}/status`)
+        .then(r => r.json())
+        .then(data => {
+            if (data.success) {
+                var statusEl = document.getElementById('task-status-badge');
+                var prevStatus = statusEl ? statusEl.textContent.trim() : '';
+                var wasRunning = (prevStatus === 'running' || prevStatus === 'partial_failed');
+                updateTaskStatus(data);
+                var nowRunning = (data.status === 'running' || data.status === 'partial_failed');
+                // 运行中时每 60 秒刷新一次图表数据
+                var now = Date.now();
+                if (nowRunning && now - lastChartRefresh > 60000) {
+                    lastChartRefresh = now;
+                    if (typeof loadAllCharts === 'function') {
+                        loadAllCharts();
+                    }
+                }
+                // 任务从运行变为终态时，延迟 3 秒刷新图表（等采集完成），然后停止轮询
+                if (wasRunning && !nowRunning) {
+                    setTimeout(function() {
+                        if (typeof loadAllCharts === 'function') {
+                            loadAllCharts();
+                        }
+                    }, 3000);
+                    if (pollInterval) {
+                        clearInterval(pollInterval);
+                        pollInterval = null;
+                    }
+                }
+            }
+        })
+        .catch(err => console.error('轮询失败:', err));
+}
+
+function startPolling() {
+    // 如果任务不是终态，开始轮询
+    if (initialStatus !== 'completed' && initialStatus !== 'failed' && initialStatus !== 'cancelled') {
+        pollInterval = setInterval(pollTaskStatus, 5000);
+    }
+
+    if (initialStatus === 'completed' || initialStatus === 'partial_failed') {
+        pollLogCollectionStatus();
+    }
+}
+
+function handleDownloadLogs(event) {
+    var btn = document.getElementById('downloadLogsBtn');
+    if (btn.classList.contains('disabled')) {
+        event.preventDefault();
+        return false;
+    }
+    return true;
+}
+
+function pollLogCollectionStatus() {
+    fetch('/api/tasks/{{ task.id }}/log_collection_status')
+        .then(r => r.json())
+        .then(data => {
+            if (!data.success) return;
+            var btn = document.getElementById('downloadLogsBtn');
+            var statusEl = document.getElementById('logCollectStatus');
+            if (!btn || !statusEl) return;
+
+            var archiveStatus = data.archive_status;
+            var collected = data.collected_subtasks || 0;
+            var total = data.total_subtasks || 0;
+            var failed = data.failed_subtasks || 0;
+
+            if (archiveStatus === 'completed') {
+                btn.classList.remove('disabled');
+                statusEl.textContent = '日志已就绪 (' + total + ' 个子任务)';
+                statusEl.style.color = '#4caf50';
+            } else if (archiveStatus === 'collecting') {
+                btn.classList.add('disabled');
+                statusEl.textContent = '日志收集中 (' + collected + '/' + total + ')...';
+                statusEl.style.color = '#ff9800';
+                setTimeout(pollLogCollectionStatus, 5000);
+            } else if (archiveStatus === 'failed') {
+                btn.classList.add('disabled');
+                statusEl.textContent = '日志收集失败';
+                statusEl.style.color = '#f44336';
+            } else {
+                btn.classList.add('disabled');
+                statusEl.textContent = '日志收集尚未开始';
+                statusEl.style.color = '#9e9e9e';
+                setTimeout(pollLogCollectionStatus, 5000);
+            }
+        })
+        .catch(() => {});
+}
+
+function cancelTask(taskId) {
+    if (!confirm('确认取消该任务？将会停止所有节点上的 FIO 进程。')) {
+        return;
+    }
+
+    fetch(`/api/tasks/${taskId}/cancel`, {method: 'POST'})
+        .then(r => r.json())
+        .then(data => {
+            if (data.success) {
+                alert('任务已取消');
+            } else {
+                let msg = '取消结果: ' + data.message + '\n\n';
+                if (data.details) {
+                    data.details.forEach(d => {
+                        msg += d.node + ': ' + d.message + '\n';
+                    });
+                }
+                alert(msg);
+            }
+            location.reload();
+        })
+        .catch(err => {
+            alert('取消请求失败: ' + err);
+        });
+}
+
+function rerunTask(taskId) {
+    if (!confirm('确认重新运行？将清除所有子任务的性能数据并从头执行全部IO模型。')) {
+        return;
+    }
+    const btn = event.target;
+    btn.disabled = true;
+    btn.textContent = '处理中...';
+
+    fetch('/api/tasks/' + taskId + '/rerun', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'}
+    })
+    .then(resp => resp.json())
+    .then(data => {
+        if (data.success) {
+            location.reload();
+        } else {
+            alert('操作失败：' + data.message);
+            btn.disabled = false;
+            btn.textContent = '🔄 重新运行';
+        }
+    })
+    .catch(err => {
+        alert('操作失败：' + err);
+        btn.disabled = false;
+        btn.textContent = '🔄 重新运行';
+    });
+}
+
+function resumeRunTask(taskId) {
+    if (!confirm('确认继续运行？将保留已完成子任务的数据，仅对未完成的IO模型重新执行。')) {
+        return;
+    }
+    const btn = event.target;
+    btn.disabled = true;
+    btn.textContent = '处理中...';
+
+    fetch('/api/tasks/' + taskId + '/resume_run', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'}
+    })
+    .then(resp => resp.json())
+    .then(data => {
+        if (data.success) {
+            location.reload();
+        } else {
+            alert('操作失败：' + data.message);
+            btn.disabled = false;
+            btn.textContent = '▶ 继续运行';
+        }
+    })
+    .catch(err => {
+        alert('操作失败：' + err);
+        btn.disabled = false;
+        btn.textContent = '▶ 继续运行';
+    });
+}
+
+function stopTask(taskId) {
+    if (!confirm('确认停止该任务？将停止 FIO 进程并采集已产生的数据。')) {
+        return;
+    }
+
+    fetch(`/api/tasks/${taskId}/stop`, {method: 'POST'})
+        .then(r => r.json())
+        .then(data => {
+            if (data.success) {
+                alert('正在停止任务并采集数据...');
+                location.reload();
+            } else {
+                alert('停止失败: ' + data.message);
+            }
+        })
+        .catch(err => {
+            alert('停止请求失败: ' + err);
+        });
+}
+
+// 页面加载后启动轮询
+startPolling();
+
+// 首次加载时滚动进度日志到底部
+const logCard = document.getElementById('progressLogCard');
+if (logCard) logCard.scrollTop = logCard.scrollHeight;
+
+{% if task.status in ('completed', 'partial_failed', 'running') and sub_tasks %}
+let latencyChartInstance = null;
+let iopsChartInstance = null;
+let bwChartInstance = null;
+
+function loadAllCharts() {
+    const subTaskId = document.getElementById('subtaskSelect').value;
+    const resolution = document.getElementById('resolutionSelect').value;
+    // 当使用 resolution 时，设 max_points 为大值以避免额外降采样
+    const maxPoints = resolution > 0 ? 99999 : 2000;
+
+    // 控制实时数据指示器显示
+    var indicator = document.getElementById('realtime-indicator');
+    if (indicator) {
+        var taskStatusEl = document.getElementById('taskStatus');
+        var isRunning = taskStatusEl && (taskStatusEl.textContent.indexOf('运行中') !== -1 || taskStatusEl.textContent.indexOf('部分失败') !== -1);
+        indicator.style.display = isRunning ? '' : 'none';
+    }
+
+    fetch(`/api/tasks/{{ task.id }}/latency_data?sub_task_id=${subTaskId}&resolution=${resolution}&max_points=${maxPoints}`)
+        .then(r => r.json())
+        .then(data => {
+            if (!data.success) return;
+            if (!data.data.length) {
+                if (latencyChartInstance) { latencyChartInstance.destroy(); latencyChartInstance = null; }
+                if (iopsChartInstance) { iopsChartInstance.destroy(); iopsChartInstance = null; }
+                if (bwChartInstance) { bwChartInstance.destroy(); bwChartInstance = null; }
+                var taskStatusEl2 = document.getElementById('taskStatus');
+                var isStillRunning = taskStatusEl2 && (taskStatusEl2.textContent.indexOf('运行中') !== -1 || taskStatusEl2.textContent.indexOf('部分失败') !== -1);
+                var infoEl2 = document.getElementById('chartInfo');
+                if (infoEl2) {
+                    infoEl2.innerHTML = isStillRunning
+                        ? '<span style="color:#ff9800;">数据采集中，请稍后刷新</span>'
+                        : '<span style="color:#9e9e9e;">该子任务暂无性能数据</span>';
+                    infoEl2.style.display = 'block';
+                }
+                return;
+            }
+
+            const samples = data.data;
+            const infoEl = document.getElementById('chartInfo');
+
+            // 显示分辨率信息
+            if (data.resolution && data.resolution > 1) {
+                infoEl.innerHTML = `当前分辨率: ${data.resolution}秒/点 (共 ${data.total} 个数据点)`;
+                infoEl.style.display = 'block';
+            } else if (data.downsampled) {
+                infoEl.innerHTML = `原始 ${data.original_count} 点，已降采样至 ${samples.length} 点`;
+                infoEl.style.display = 'block';
+            } else {
+                infoEl.innerHTML = `共 ${samples.length} 个数据点`;
+                infoEl.style.display = 'block';
+            }
+
+            // 并行竞争提示
+            if (data.parallel_warning) {
+                infoEl.innerHTML += '<br><span style="color:#e65100;">⚠ 该子任务与其他 ' +
+                    (data.parallel_count - 1) + ' 个子任务并行执行，' +
+                    '性能数据可能受扰邻影响</span>';
+            }
+
+            // X轴标签：优先使用绝对时间（HH:MM:SS），回退到相对秒数
+            const labels = samples.map(function(s) {
+                if (s.timestamp) {
+                    var match = s.timestamp.match(/(\d{2}:\d{2}:\d{2})/);
+                    return match ? match[1] : s.second + 's';
+                }
+                return s.second + 's';
+            });
+
+            // === 时延趋势图 ===
+            const maxLat = Math.max(...samples.map(s => Math.max(s.lat_avg || 0, s.lat_p99 || 0, s.lat_p9999 || 0, s.lat_max || 0)));
+            let latUnit = 'us';
+            let latDivisor = 1;
+            if (maxLat >= 1000000) { latUnit = 's'; latDivisor = 1000000; }
+            else if (maxLat >= 1000) { latUnit = 'ms'; latDivisor = 1000; }
+
+            // Check if percentile curves have any non-null values
+            const hasP99 = samples.some(s => s.lat_p99 != null && s.lat_p99 > 0);
+            const hasP999 = samples.some(s => s.lat_p999 != null && s.lat_p999 > 0);
+            const hasP9999 = samples.some(s => s.lat_p9999 != null && s.lat_p9999 > 0);
+            const hasMax = samples.some(s => s.lat_max != null && s.lat_max > 0);
+
+            if (latencyChartInstance) latencyChartInstance.destroy();
+            const latencyDatasets = [
+                { label: 'Avg (' + latUnit + ')', data: samples.map((s, i) => ({x: i + 1, y: (s.lat_avg || 0) / latDivisor})), borderColor: '#22c55e', backgroundColor: 'rgba(34,197,94,0.1)', borderWidth: 2, pointRadius: 0, pointHitRadius: 6, tension: 0.3, fill: true },
+                { label: 'Read Lat (' + latUnit + ')', data: samples.map((s, i) => ({x: i + 1, y: (s.read_lat || null) === null ? null : s.read_lat / latDivisor})), borderColor: '#3b82f6', borderWidth: 1.5, pointRadius: 0, pointHitRadius: 6, tension: 0.3, fill: false },
+                { label: 'Write Lat (' + latUnit + ')', data: samples.map((s, i) => ({x: i + 1, y: (s.write_lat || null) === null ? null : s.write_lat / latDivisor})), borderColor: '#ef4444', borderWidth: 1.5, pointRadius: 0, pointHitRadius: 6, tension: 0.3, fill: false },
+            ];
+            if (hasP99) {
+                latencyDatasets.push({ label: 'P99 (' + latUnit + ')', data: samples.map((s, i) => ({x: i + 1, y: (s.lat_p99 || null) === null ? null : s.lat_p99 / latDivisor})), borderColor: '#f97316', borderWidth: 1.5, pointRadius: 0, pointHitRadius: 6, tension: 0.3, fill: false });
+            }
+            if (hasP999) {
+                latencyDatasets.push({ label: 'P99.9 (' + latUnit + ')', data: samples.map((s, i) => ({x: i + 1, y: (s.lat_p999 || null) === null ? null : s.lat_p999 / latDivisor})), borderColor: '#a855f7', borderWidth: 1, pointRadius: 0, pointHitRadius: 6, tension: 0.3, fill: false, hidden: true });
+            }
+            if (hasP9999) {
+                latencyDatasets.push({ label: 'P99.99 (' + latUnit + ')', data: samples.map((s, i) => ({x: i + 1, y: (s.lat_p9999 || null) === null ? null : s.lat_p9999 / latDivisor})), borderColor: '#6366f1', borderWidth: 1, pointRadius: 0, pointHitRadius: 6, tension: 0.3, fill: false, hidden: true });
+            }
+            if (hasMax) {
+                latencyDatasets.push({ label: 'Max (' + latUnit + ')', data: samples.map((s, i) => ({x: i + 1, y: (s.lat_max || null) === null ? null : s.lat_max / latDivisor})), borderColor: '#dc2626', borderWidth: 1, pointRadius: 0, pointHitRadius: 6, tension: 0.3, fill: false, hidden: true });
+            }
+
+            latencyChartInstance = new Chart(document.getElementById('latencyChart').getContext('2d'), {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: latencyDatasets
+                },
+                options: {
+                    responsive: true,
+                    interaction: { mode: 'index', intersect: false },
+                    scales: {
+                        x: {
+                            type: 'linear',
+                            title: { display: true, text: '时间' },
+                            ticks: {
+                                maxTicksLimit: 15, maxRotation: 45, minRotation: 0,
+                                callback: function(value) {
+                                    var idx = Math.round(value) - 1;
+                                    if (idx >= 0 && idx < labels.length) {
+                                        var ts = labels[idx];
+                                        if (ts && ts.length > 10) {
+                                            var parts = ts.split(' ');
+                                            return parts[3] || ts;
+                                        }
+                                        return ts;
+                                    }
+                                    return '';
+                                }
+                            }
+                        },
+                        y: { title: { display: true, text: '时延 (' + latUnit + ')' }, beginAtZero: true }
+                    },
+                    plugins: {
+                        decimation: {
+                            enabled: true,
+                            algorithm: 'lttb',
+                            samples: 500,
+                            threshold: 800
+                        },
+                        zoom: {
+                            zoom: {
+                                drag: {
+                                    enabled: true,
+                                    backgroundColor: 'rgba(59,130,246,0.1)',
+                                    borderColor: 'rgba(59,130,246,0.5)',
+                                    borderWidth: 1
+                                },
+                                mode: 'x',
+                            },
+                            pan: {
+                                enabled: false,
+                                mode: 'x',
+                            },
+                            limits: {
+                                x: { minRange: 10 }
+                            }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                title: function(items) {
+                                    if (items.length > 0) {
+                                        var idx = Math.round(items[0].parsed.x) - 1;
+                                        if (idx >= 0 && idx < labels.length) {
+                                            var ts = labels[idx];
+                                            if (ts) {
+                                                var parts = ts.split(' ');
+                                                return parts[3] || ts;
+                                            }
+                                        }
+                                    }
+                                    return '';
+                                },
+                                label: ctx => ctx.dataset.label + ': ' + (ctx.parsed.y !== null ? ctx.parsed.y.toFixed(2) : 'N/A') + ' ' + latUnit
+                            }
+                        }
+                    }
+                }
+            });
+
+            // === IOPS 趋势图 ===
+            if (iopsChartInstance) iopsChartInstance.destroy();
+            iopsChartInstance = new Chart(document.getElementById('iopsChart').getContext('2d'), {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'IOPS (总)',
+                        data: samples.map((s, i) => ({x: i + 1, y: (s.iops_read || 0) + (s.iops_write || 0) || s.iops || 0})),
+                        borderColor: '#3b82f6',
+                        backgroundColor: 'rgba(59,130,246,0.1)',
+                        borderWidth: 2,
+                        pointRadius: 0,
+                        pointHitRadius: 6,
+                        tension: 0.3,
+                        fill: true
+                    }, {
+                        label: 'Read IOPS',
+                        data: samples.map((s, i) => ({x: i + 1, y: s.iops_read || 0})),
+                        borderColor: '#22c55e',
+                        borderWidth: 1.5,
+                        pointRadius: 0,
+                        pointHitRadius: 6,
+                        tension: 0.3,
+                        fill: false,
+                        hidden: true
+                    }, {
+                        label: 'Write IOPS',
+                        data: samples.map((s, i) => ({x: i + 1, y: s.iops_write || 0})),
+                        borderColor: '#f59e0b',
+                        borderWidth: 1.5,
+                        pointRadius: 0,
+                        pointHitRadius: 6,
+                        tension: 0.3,
+                        fill: false,
+                        hidden: true
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    interaction: { mode: 'index', intersect: false },
+                    scales: {
+                        x: {
+                            type: 'linear',
+                            title: { display: true, text: '时间' },
+                            ticks: {
+                                maxTicksLimit: 15, maxRotation: 45, minRotation: 0,
+                                callback: function(value) {
+                                    var idx = Math.round(value) - 1;
+                                    if (idx >= 0 && idx < labels.length) {
+                                        var ts = labels[idx];
+                                        if (ts && ts.length > 10) {
+                                            var parts = ts.split(' ');
+                                            return parts[3] || ts;
+                                        }
+                                        return ts;
+                                    }
+                                    return '';
+                                }
+                            }
+                        },
+                        y: { title: { display: true, text: 'IOPS' }, beginAtZero: true }
+                    },
+                    plugins: {
+                        decimation: {
+                            enabled: true,
+                            algorithm: 'lttb',
+                            samples: 500,
+                            threshold: 800
+                        },
+                        zoom: {
+                            zoom: {
+                                drag: {
+                                    enabled: true,
+                                    backgroundColor: 'rgba(59,130,246,0.1)',
+                                    borderColor: 'rgba(59,130,246,0.5)',
+                                    borderWidth: 1
+                                },
+                                mode: 'x',
+                            },
+                            pan: {
+                                enabled: false,
+                                mode: 'x',
+                            },
+                            limits: {
+                                x: { minRange: 10 }
+                            }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                title: function(items) {
+                                    if (items.length > 0) {
+                                        var idx = Math.round(items[0].parsed.x) - 1;
+                                        if (idx >= 0 && idx < labels.length) {
+                                            var ts = labels[idx];
+                                            if (ts) {
+                                                var parts = ts.split(' ');
+                                                return parts[3] || ts;
+                                            }
+                                        }
+                                    }
+                                    return '';
+                                },
+                                label: ctx => 'IOPS: ' + ctx.parsed.y.toFixed(0)
+                            }
+                        }
+                    }
+                }
+            });
+
+            // === 带宽趋势图 ===
+            if (bwChartInstance) bwChartInstance.destroy();
+            bwChartInstance = new Chart(document.getElementById('bwChart').getContext('2d'), {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: '带宽 (总)',
+                        data: samples.map((s, i) => ({x: i + 1, y: (s.bw_read || 0) + (s.bw_write || 0) || s.bw || 0})),
+                        borderColor: '#f97316',
+                        backgroundColor: 'rgba(249,115,22,0.1)',
+                        borderWidth: 2,
+                        pointRadius: 0,
+                        pointHitRadius: 6,
+                        tension: 0.3,
+                        fill: true
+                    }, {
+                        label: 'Read BW',
+                        data: samples.map((s, i) => ({x: i + 1, y: s.bw_read || 0})),
+                        borderColor: '#22c55e',
+                        borderWidth: 1.5,
+                        pointRadius: 0,
+                        pointHitRadius: 6,
+                        tension: 0.3,
+                        fill: false,
+                        hidden: true
+                    }, {
+                        label: 'Write BW',
+                        data: samples.map((s, i) => ({x: i + 1, y: s.bw_write || 0})),
+                        borderColor: '#f59e0b',
+                        borderWidth: 1.5,
+                        pointRadius: 0,
+                        pointHitRadius: 6,
+                        tension: 0.3,
+                        fill: false,
+                        hidden: true
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    interaction: { mode: 'index', intersect: false },
+                    scales: {
+                        x: {
+                            type: 'linear',
+                            title: { display: true, text: '时间' },
+                            ticks: {
+                                maxTicksLimit: 15, maxRotation: 45, minRotation: 0,
+                                callback: function(value) {
+                                    var idx = Math.round(value) - 1;
+                                    if (idx >= 0 && idx < labels.length) {
+                                        var ts = labels[idx];
+                                        if (ts && ts.length > 10) {
+                                            var parts = ts.split(' ');
+                                            return parts[3] || ts;
+                                        }
+                                        return ts;
+                                    }
+                                    return '';
+                                }
+                            }
+                        },
+                        y: { title: { display: true, text: '带宽 (MB/s)' }, beginAtZero: true }
+                    },
+                    plugins: {
+                        decimation: {
+                            enabled: true,
+                            algorithm: 'lttb',
+                            samples: 500,
+                            threshold: 800
+                        },
+                        zoom: {
+                            zoom: {
+                                drag: {
+                                    enabled: true,
+                                    backgroundColor: 'rgba(59,130,246,0.1)',
+                                    borderColor: 'rgba(59,130,246,0.5)',
+                                    borderWidth: 1
+                                },
+                                mode: 'x',
+                            },
+                            pan: {
+                                enabled: false,
+                                mode: 'x',
+                            },
+                            limits: {
+                                x: { minRange: 10 }
+                            }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                title: function(items) {
+                                    if (items.length > 0) {
+                                        var idx = Math.round(items[0].parsed.x) - 1;
+                                        if (idx >= 0 && idx < labels.length) {
+                                            var ts = labels[idx];
+                                            if (ts) {
+                                                var parts = ts.split(' ');
+                                                return parts[3] || ts;
+                                            }
+                                        }
+                                    }
+                                    return '';
+                                },
+                                label: ctx => '带宽: ' + ctx.parsed.y.toFixed(2) + ' MB/s'
+                            }
+                        }
+                    }
+                }
+            });
+
+            // R2: 延迟分布直方图
+            renderLatencyDistribution(samples);
+
+            // R4: 性能衰减分析
+            renderDegradationAnalysis(samples);
+        });
+
+    // iostat 数据也按 sub_task_id 加载
+    loadIostatCharts();
+}
+
+// 重置缩放功能函数
+function resetLatencyZoom() {
+    if (latencyChartInstance) {
+        latencyChartInstance.resetZoom();
+    }
+}
+
+function resetIopsZoom() {
+    if (iopsChartInstance) {
+        iopsChartInstance.resetZoom();
+    }
+}
+
+function resetBwZoom() {
+    if (bwChartInstance) {
+        bwChartInstance.resetZoom();
+    }
+}
+
+// 页面加载后自动加载第一个子任务的图表
+document.addEventListener('DOMContentLoaded', function() {
+    formatSubTaskTable();
+    loadAllCharts();
+    loadMatrixView();
+    loadIostatCharts();
+});
+
+// === iostat 磁盘监控图表 ===
+var iostatCharts = {};
+
+function resetIostatZoom(name) {
+    if (iostatCharts[name]) {
+        iostatCharts[name].resetZoom();
+    }
+}
+
+(function loadIostatCharts() {
+    var taskId = {{ task.id if task else 0 }};
+    if (!taskId) return;
+
+    var subTaskId = document.getElementById('subtaskSelect').value;
+    fetch('/api/tasks/' + taskId + '/iostat_data?sub_task_id=' + subTaskId + '&max_points=500')
+        .then(function(r) { return r.json(); })
+        .then(function(resp) {
+            if (!resp.success || !resp.data || resp.data.length === 0) return;
+
+            document.getElementById('iostat-section').style.display = '';
+
+            // 折叠箭头切换 - iostat
+            var collapseEl = document.getElementById('iostat-charts-body');
+            var toggleEl = document.getElementById('iostat-toggle');
+            if (collapseEl && toggleEl) {
+                collapseEl.addEventListener('shown.bs.collapse', function() {
+                    toggleEl.textContent = toggleEl.textContent.replace('▶', '▼');
+                });
+                collapseEl.addEventListener('hidden.bs.collapse', function() {
+                    toggleEl.textContent = toggleEl.textContent.replace('▼', '▶');
+                });
+            }
+
+            // 折叠箭头切换 - 趋势图
+            var trendCollapseEl = document.getElementById('trend-charts-body');
+            var trendToggleEl = document.getElementById('trend-toggle');
+            if (trendCollapseEl && trendToggleEl) {
+                trendCollapseEl.addEventListener('shown.bs.collapse', function() {
+                    trendToggleEl.textContent = trendToggleEl.textContent.replace('▶', '▼');
+                });
+                trendCollapseEl.addEventListener('hidden.bs.collapse', function() {
+                    trendToggleEl.textContent = trendToggleEl.textContent.replace('▼', '▶');
+                });
+            }
+
+            // 折叠箭头切换 - 延迟分布
+            var latDistCollapseEl = document.getElementById('latDistBody');
+            var latDistToggleEl = document.getElementById('latDist-toggle');
+            if (latDistCollapseEl && latDistToggleEl) {
+                latDistCollapseEl.addEventListener('shown.bs.collapse', function() {
+                    latDistToggleEl.textContent = latDistToggleEl.textContent.replace('▶', '▼');
+                });
+                latDistCollapseEl.addEventListener('hidden.bs.collapse', function() {
+                    latDistToggleEl.textContent = latDistToggleEl.textContent.replace('▼', '▶');
+                });
+            }
+
+            // 折叠箭头切换 - 性能衰减
+            var degCollapseEl = document.getElementById('degradationBody');
+            var degToggleEl = document.getElementById('degradation-toggle');
+            if (degCollapseEl && degToggleEl) {
+                degCollapseEl.addEventListener('shown.bs.collapse', function() {
+                    degToggleEl.textContent = degToggleEl.textContent.replace('▶', '▼');
+                });
+                degCollapseEl.addEventListener('hidden.bs.collapse', function() {
+                    degToggleEl.textContent = degToggleEl.textContent.replace('▼', '▶');
+                });
+            }
+
+            // 折叠箭头切换 - 子任务汇总
+            var sumCollapseEl = document.getElementById('summaryBody');
+            var sumToggleEl = document.getElementById('summary-toggle');
+            if (sumCollapseEl && sumToggleEl) {
+                sumCollapseEl.addEventListener('shown.bs.collapse', function() {
+                    sumToggleEl.textContent = sumToggleEl.textContent.replace('▶', '▼');
+                });
+                sumCollapseEl.addEventListener('hidden.bs.collapse', function() {
+                    sumToggleEl.textContent = sumToggleEl.textContent.replace('▼', '▶');
+                });
+            }
+
+            // 折叠箭头切换 - 子任务明细
+            var subCollapseEl = document.getElementById('subtaskDetailBody');
+            var subToggleEl = document.getElementById('subtaskDetail-toggle');
+            if (subCollapseEl && subToggleEl) {
+                subCollapseEl.addEventListener('shown.bs.collapse', function() {
+                    subToggleEl.textContent = subToggleEl.textContent.replace('▶', '▼');
+                });
+                subCollapseEl.addEventListener('hidden.bs.collapse', function() {
+                    subToggleEl.textContent = subToggleEl.textContent.replace('▼', '▶');
+                });
+            }
+
+            var data = resp.data;
+
+            // 按活跃区间裁剪：去掉 FIO 前后的空闲数据点
+            var firstActive = -1, lastActive = -1;
+            for (var i = 0; i < data.length; i++) {
+                if ((data[i].util_pct && data[i].util_pct > 0) ||
+                    (data[i].r_iops && data[i].r_iops > 0) ||
+                    (data[i].w_iops && data[i].w_iops > 0)) {
+                    if (firstActive === -1) firstActive = i;
+                    lastActive = i;
+                }
+            }
+            if (firstActive > 0 || (lastActive >= 0 && lastActive < data.length - 1)) {
+                // 保留活跃区间前后各 1 个空闲点作为 baseline 参考
+                var start = Math.max(0, firstActive - 1);
+                var end = Math.min(data.length - 1, lastActive + 1);
+                data = data.slice(start, end + 1);
+            }
+            if (data.length === 0) return;
+
+            // X轴标签：优先 HH:MM:SS，回退到秒数（与 FIO 趋势图一致）
+            var iostatLabels = data.map(function(d) {
+                if (d.timestamp) {
+                    var match = d.timestamp.match(/(\d{2}:\d{2}:\d{2})/);
+                    return match ? match[1] : d.second + 's';
+                }
+                return d.second + 's';
+            });
+
+            // 通用 chart options 工厂（与 FIO 趋势图一致）
+            function makeOptions(yLabel, yMin, yMax, y1Label) {
+                var scales = {
+                    x: {
+                        type: 'linear',
+                        title: { display: true, text: '时间' },
+                        ticks: {
+                            maxTicksLimit: 15, maxRotation: 45, minRotation: 0,
+                            callback: function(value) {
+                                var idx = Math.round(value) - 1;
+                                if (idx >= 0 && idx < iostatLabels.length) {
+                                    return iostatLabels[idx];
+                                }
+                                return '';
+                            }
+                        }
+                    },
+                    y: {
+                        title: { display: true, text: yLabel },
+                        beginAtZero: true,
+                        position: 'left'
+                    }
+                };
+                if (yMin !== undefined) scales.y.min = yMin;
+                if (yMax !== undefined) scales.y.max = yMax;
+                if (y1Label) {
+                    scales.y1 = {
+                        title: { display: true, text: y1Label },
+                        beginAtZero: true,
+                        position: 'right',
+                        grid: { drawOnChartArea: false }
+                    };
+                }
+                return {
+                    responsive: true,
+                    interaction: { mode: 'index', intersect: false },
+                    scales: scales,
+                    plugins: {
+                        decimation: {
+                            enabled: true,
+                            algorithm: 'lttb',
+                            samples: 500,
+                            threshold: 800
+                        },
+                        zoom: {
+                            zoom: {
+                                drag: {
+                                    enabled: true,
+                                    backgroundColor: 'rgba(59,130,246,0.1)',
+                                    borderColor: 'rgba(59,130,246,0.5)',
+                                    borderWidth: 1
+                                },
+                                mode: 'x'
+                            },
+                            pan: { enabled: false, mode: 'x' },
+                            limits: { x: { minRange: 3 } }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                title: function(items) {
+                                    if (items.length > 0) {
+                                        var idx = Math.round(items[0].parsed.x) - 1;
+                                        if (idx >= 0 && idx < iostatLabels.length) {
+                                            return iostatLabels[idx];
+                                        }
+                                    }
+                                    return '';
+                                },
+                                label: function(ctx) {
+                                    return ctx.dataset.label + ': ' + (ctx.parsed.y !== null ? ctx.parsed.y.toFixed(2) : 'N/A');
+                                }
+                            }
+                        }
+                    }
+                };
+            }
+
+            // 数据点格式：{x: i+1, y: value}（与 FIO 趋势图一致）
+            function pts(arr) {
+                return arr.map(function(v, i) { return {x: i + 1, y: v}; });
+            }
+
+            // 图表1：util% + aqu-sz（双Y轴）
+            iostatCharts.util = new Chart(document.getElementById('chart-iostat-util').getContext('2d'), {
+                type: 'line',
+                data: {
+                    labels: iostatLabels,
+                    datasets: [{
+                        label: '%util',
+                        data: pts(data.map(function(d) { return d.util_pct; })),
+                        borderColor: '#e74c3c',
+                        backgroundColor: 'rgba(231,76,60,0.05)',
+                        fill: true, yAxisID: 'y',
+                        pointRadius: 0, pointHitRadius: 6, borderWidth: 2, tension: 0.3
+                    }, {
+                        label: 'aqu-sz',
+                        data: pts(data.map(function(d) { return d.aqu_sz; })),
+                        borderColor: '#3498db',
+                        yAxisID: 'y1',
+                        pointRadius: 0, pointHitRadius: 6, borderWidth: 2.5, tension: 0.3
+                    }]
+                },
+                options: makeOptions('%util', 0, 100, 'aqu-sz')
+            });
+
+            // 图表2：r_await / w_await
+            var awaitDatasets = [];
+            if (data.some(function(d) { return d.r_await_ms !== null; })) {
+                awaitDatasets.push({
+                    label: 'r_await (ms)',
+                    data: pts(data.map(function(d) { return d.r_await_ms; })),
+                    borderColor: '#22c55e',
+                    pointRadius: 0, pointHitRadius: 6, borderWidth: 2, tension: 0.3
+                });
+                awaitDatasets.push({
+                    label: 'w_await (ms)',
+                    data: pts(data.map(function(d) { return d.w_await_ms; })),
+                    borderColor: '#f59e0b',
+                    pointRadius: 0, pointHitRadius: 6, borderWidth: 2, tension: 0.3
+                });
+            } else {
+                awaitDatasets.push({
+                    label: 'await (ms)',
+                    data: pts(data.map(function(d) { return d.await_ms; })),
+                    borderColor: '#8b5cf6',
+                    pointRadius: 0, pointHitRadius: 6, borderWidth: 2, tension: 0.3
+                });
+            }
+            iostatCharts.await = new Chart(document.getElementById('chart-iostat-await').getContext('2d'), {
+                type: 'line',
+                data: { labels: iostatLabels, datasets: awaitDatasets },
+                options: makeOptions('ms', 0, undefined, null)
+            });
+
+            // 图表3：iostat IOPS
+            iostatCharts.iops = new Chart(document.getElementById('chart-iostat-iops').getContext('2d'), {
+                type: 'line',
+                data: {
+                    labels: iostatLabels,
+                    datasets: [{
+                        label: 'r/s',
+                        data: pts(data.map(function(d) { return d.r_iops; })),
+                        borderColor: '#22c55e',
+                        pointRadius: 0, pointHitRadius: 6, borderWidth: 2, tension: 0.3
+                    }, {
+                        label: 'w/s',
+                        data: pts(data.map(function(d) { return d.w_iops; })),
+                        borderColor: '#f59e0b',
+                        pointRadius: 0, pointHitRadius: 6, borderWidth: 2, tension: 0.3
+                    }]
+                },
+                options: makeOptions('IOPS', 0, undefined, null)
+            });
+
+            // 图表4：iostat BW
+            iostatCharts.bw = new Chart(document.getElementById('chart-iostat-bw').getContext('2d'), {
+                type: 'line',
+                data: {
+                    labels: iostatLabels,
+                    datasets: [{
+                        label: 'rkB/s',
+                        data: pts(data.map(function(d) { return d.r_bw_kbs; })),
+                        borderColor: '#22c55e',
+                        pointRadius: 0, pointHitRadius: 6, borderWidth: 2, tension: 0.3
+                    }, {
+                        label: 'wkB/s',
+                        data: pts(data.map(function(d) { return d.w_bw_kbs; })),
+                        borderColor: '#f59e0b',
+                        pointRadius: 0, pointHitRadius: 6, borderWidth: 2, tension: 0.3
+                    }]
+                },
+                options: makeOptions('KB/s', 0, undefined, null)
+            });
+        })
+        .catch(function(err) {
+            console.warn('iostat data load failed:', err);
+        });
+})();
+{% endif %}
+
+// R2: 延迟分布直方图
+function renderLatencyDistribution(samples) {
+    var lats = samples.map(function(s) { return s.lat_avg || 0; }).filter(function(v) { return v > 0; });
+    // 不满足条件时隐藏卡片并销毁旧图
+    if (lats.length < 5) {
+        document.getElementById('latDistCard').style.display = 'none';
+        if (window._latDistInstance) {
+            window._latDistInstance.destroy();
+            window._latDistInstance = null;
+        }
+        document.getElementById('latDistStats').innerHTML = '';
+        return;
+    }
+
+    document.getElementById('latDistCard').style.display = '';
+
+    // 自动分桶
+    lats.sort(function(a, b) { return a - b; });
+    var min = lats[0], max = lats[lats.length - 1];
+    var bucketCount = Math.min(20, Math.max(8, Math.ceil(Math.sqrt(lats.length))));
+    var bucketSize = (max - min) / bucketCount;
+    if (bucketSize <= 0) bucketSize = 1;
+
+    var buckets = [];
+    var labels = [];
+    for (var i = 0; i < bucketCount; i++) {
+        buckets.push(0);
+        var low = min + i * bucketSize;
+        var high = low + bucketSize;
+        labels.push(low.toFixed(0) + '-' + high.toFixed(0));
+    }
+
+    lats.forEach(function(lat) {
+        var idx = Math.min(Math.floor((lat - min) / bucketSize), bucketCount - 1);
+        buckets[idx]++;
+    });
+
+    // 计算百分位
+    var p50 = lats[Math.floor(lats.length * 0.5)];
+    var p90 = lats[Math.floor(lats.length * 0.9)];
+    var p99 = lats[Math.floor(lats.length * 0.99)];
+    var avg = lats.reduce(function(a, b) { return a + b; }, 0) / lats.length;
+
+    document.getElementById('latDistStats').innerHTML =
+        'Avg: ' + avg.toFixed(1) + 'us | ' +
+        'P50: ' + p50.toFixed(1) + 'us | ' +
+        'P90: ' + p90.toFixed(1) + 'us | ' +
+        'P99: ' + p99.toFixed(1) + 'us | ' +
+        'Min: ' + min.toFixed(1) + 'us | Max: ' + max.toFixed(1) + 'us';
+
+    // 标注 P50/P90/P99 所在桶
+    var bgColors = buckets.map(function(_, i) {
+        var mid = min + (i + 0.5) * bucketSize;
+        if (mid >= p99) return 'rgba(244,67,54,0.6)';
+        if (mid >= p90) return 'rgba(255,152,0,0.6)';
+        return 'rgba(33,150,243,0.6)';
+    });
+
+    if (window._latDistInstance) window._latDistInstance.destroy();
+    window._latDistInstance = new Chart(document.getElementById('latDistChart').getContext('2d'), {
+        type: 'bar',
+        data: {
+            labels: labels,
+            datasets: [{
+                label: '采样点数',
+                data: buckets,
+                backgroundColor: bgColors,
+                borderWidth: 1,
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: {
+                legend: { display: false },
+                tooltip: { callbacks: {
+                    label: function(ctx) { return ctx.parsed.y + ' 个采样点'; }
+                }}
+            },
+            scales: {
+                x: { title: { display: true, text: '延迟区间 (us)' } },
+                y: { title: { display: true, text: '采样点数' }, beginAtZero: true }
+            }
+        }
+    });
+
+    // 诊断：P99/P50 比值和毛刺秒数
+    var p99p50 = (p99 / Math.max(p50, 1)).toFixed(1);
+    var diagText = '';
+    if (p99p50 < 2) {
+        diagText = '🟢 延迟分布集中，P99/P50=' + p99p50 + 'x，无明显毛刺';
+    } else if (p99p50 < 5) {
+        diagText = '🟡 轻微右偏，P99/P50=' + p99p50 + 'x';
+    } else {
+        diagText = '🔴 严重右偏，P99/P50=' + p99p50 + 'x';
+    }
+
+    // 找超过 P99 的采样点对应的秒数
+    var outlierSeconds = [];
+    samples.forEach(function(s) {
+        if (s.lat_avg > p99) {
+            var ts = s.timestamp ? (s.timestamp.match(/(\d{2}:\d{2}:\d{2})/) || [])[1] : s.second + 's';
+            if (ts) outlierSeconds.push(ts);
+        }
+    });
+    if (outlierSeconds.length > 0) {
+        diagText += '，毛刺出现在: ' + outlierSeconds.slice(0, 5).join(', ');
+    }
+    document.getElementById('latDistDiag').innerHTML = diagText;
+}
+
+// R4: 性能衰减分析
+function renderDegradationAnalysis(samples) {
+    // 不满足条件时隐藏卡片并销毁旧图
+    if (samples.length < 30) {
+        document.getElementById('degradationCard').style.display = 'none';
+        if (window._degradInstance) {
+            window._degradInstance.destroy();
+            window._degradInstance = null;
+        }
+        document.getElementById('degradationStats').innerHTML = '';
+        return;
+    }
+
+    document.getElementById('degradationCard').style.display = '';
+
+    var iopsData = samples.map(function(s) { return s.iops || 0; });
+
+    // 检测突变：相邻两点 IOPS 变化超过 300%
+    var hasSpike = false;
+    var spikeSecond = 0;
+    for (var i = 1; i < iopsData.length; i++) {
+        var prev = iopsData[i-1] || 1;
+        var curr = iopsData[i] || 1;
+        if (Math.abs(curr - prev) / Math.max(prev, 1) > 3) {
+            hasSpike = true;
+            spikeSecond = i + 1;
+            break;
+        }
+    }
+
+    // 分段：前 10%、中间、后 10%
+    var len = iopsData.length;
+    var firstSegLen = Math.max(3, Math.floor(len * 0.1));
+    var lastSegLen = Math.max(3, Math.floor(len * 0.1));
+
+    var firstAvg = iopsData.slice(0, firstSegLen).reduce(function(a, b) { return a + b; }, 0) / firstSegLen;
+    var lastAvg = iopsData.slice(-lastSegLen).reduce(function(a, b) { return a + b; }, 0) / lastSegLen;
+    var overallAvg = iopsData.reduce(function(a, b) { return a + b; }, 0) / len;
+
+    var degradation = ((lastAvg - firstAvg) / firstAvg * 100).toFixed(1);
+    var cv = (Math.sqrt(iopsData.reduce(function(sum, v) {
+        return sum + Math.pow(v - overallAvg, 2);
+    }, 0) / len) / overallAvg * 100).toFixed(1);
+
+    // 滑动平均线
+    var windowSize = Math.max(5, Math.floor(len / 20));
+    var movingAvg = [];
+    for (var i = 0; i < len; i++) {
+        var start = Math.max(0, i - Math.floor(windowSize / 2));
+        var end = Math.min(len, i + Math.ceil(windowSize / 2));
+        var slice = iopsData.slice(start, end);
+        movingAvg.push(slice.reduce(function(a, b) { return a + b; }, 0) / slice.length);
+    }
+
+    var labels = samples.map(function(s) {
+        if (s.timestamp) {
+            var m = s.timestamp.match(/(\d{2}:\d{2}:\d{2})/);
+            if (m) return m[1];
+        }
+        // 长测试用分钟显示
+        var mins = Math.floor(s.second / 60);
+        return mins + 'm';
+    });
+
+    var statusColor, statusText;
+    var absDegrad = Math.abs(parseFloat(degradation));
+    if (absDegrad < 5) {
+        statusColor = '#166534'; statusText = '稳定';
+    } else if (absDegrad < 15) {
+        statusColor = '#92400e'; statusText = '轻微衰减';
+    } else {
+        statusColor = '#991b1b'; statusText = '明显衰减';
+    }
+
+    // 只有在没有突变时才更新统计信息
+    var statsHtml = '<span style="color:' + statusColor + ';font-weight:600;">' + statusText + '</span> | ' +
+        '前段均值: ' + firstAvg.toFixed(0) + ' IOPS | ' +
+        '后段均值: ' + lastAvg.toFixed(0) + ' IOPS | ' +
+        '变化: ' + degradation + '% | ' +
+        '波动系数: ' + cv + '%';
+
+    // 找最低点和最高点的时间
+    var minIops = Math.min.apply(null, iopsData);
+    var maxIops = Math.max.apply(null, iopsData);
+    var minIdx = iopsData.indexOf(minIops);
+    var maxIdx = iopsData.indexOf(maxIops);
+    var minTime = labels[minIdx] || (minIdx + 1) + 's';
+    var maxTime = labels[maxIdx] || (maxIdx + 1) + 's';
+
+    statsHtml += '<br>峰值: ' + maxIops.toFixed(0) + ' IOPS (' + maxTime + ')';
+    statsHtml += ' | 谷底: ' + minIops.toFixed(0) + ' IOPS (' + minTime + ')';
+
+    if (hasSpike) {
+        statsHtml += '<br><span style="color:#e65100;">⚠ 第 ' + spikeSecond +
+            ' 秒检测到性能突变（>300%），可能原因：并行任务结束、预热效应、GC 触发。' +
+            '建议单独执行以获取准确衰减分析。</span>';
+    }
+
+    document.getElementById('degradationStats').innerHTML = statsHtml;
+
+    if (window._degradInstance) window._degradInstance.destroy();
+    window._degradInstance = new Chart(document.getElementById('degradationChart').getContext('2d'), {
+        type: 'line',
+        data: {
+            labels: labels,
+            datasets: [
+                {
+                    label: 'IOPS（原始）',
+                    data: iopsData,
+                    borderColor: 'rgba(33,150,243,0.3)',
+                    borderWidth: 1,
+                    pointRadius: 0,
+                    fill: false,
+                },
+                {
+                    label: 'IOPS（滑动平均）',
+                    data: movingAvg,
+                    borderColor: '#2196F3',
+                    borderWidth: 2,
+                    pointRadius: 0,
+                    fill: false,
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            interaction: { mode: 'index', intersect: false },
+            scales: {
+                x: { title: { display: true, text: '时间' }, ticks: { maxTicksLimit: 15, maxRotation: 45, minRotation: 0 } },
+                y: { title: { display: true, text: 'IOPS' }, beginAtZero: false }
+            },
+            plugins: {
+                tooltip: { callbacks: {
+                    label: function(ctx) { return ctx.dataset.label + ': ' + ctx.parsed.y.toFixed(0); }
+                }}
+            }
+        }
+    });
+}
+
+function loadMatrixView() {
+    fetch('/api/tasks/' + taskId + '/matrix_data')
+        .then(function(r) { return r.json(); })
+        .then(function(data) {
+            if (!data.success) return;
+
+            document.getElementById('matrixViewCard').style.display = '';
+            var devices = data.devices;
+            var html = '';
+
+            for (var dev in devices) {
+                html += '<h6>' + dev + '</h6>';
+                html += '<div class="fio-table-wrapper"><table class="table table-sm table-striped fio-table">';
+                html += '<thead><tr>';
+                html += '<th>用例</th><th>状态</th><th>IOPS</th><th>BW(MB/s)</th>';
+                html += '<th>Avg Lat(us)</th><th>P99(us)</th><th>P99.9(us)</th><th>P99.99(us)</th><th>Max(us)</th>';
+                html += '</tr></thead><tbody>';
+
+                devices[dev].forEach(function(st) {
+                    var label = st.fio_bs + '_' + st.fio_rw + '_' + st.fio_iodepth + 'D';
+                    var statusCls = st.status === 'completed' ? 'fio-badge-success' :
+                                    st.status === 'failed' ? 'fio-badge-danger' : 'fio-badge-muted';
+                    var statusText = st.status === 'completed' ? '完成' :
+                                     st.status === 'failed' ? '失败' : st.status;
+                    html += '<tr>';
+                    html += '<td>' + label + '</td>';
+                    html += '<td><span class="fio-badge ' + statusCls + '">' + statusText + '</span></td>';
+                    html += '<td class="col-num">' + (st.iops || '-') + '</td>';
+                    html += '<td class="col-num">' + (st.bw || '-') + '</td>';
+                    html += '<td class="col-num">' + (st.lat_avg || '-') + '</td>';
+                    html += '<td class="col-num">' + (st.lat_99 || '-') + '</td>';
+                    html += '<td class="col-num">' + (st.lat_999 || '-') + '</td>';
+                    html += '<td class="col-num">' + (st.lat_9999 || '-') + '</td>';
+                    html += '<td class="col-num">' + (st.lat_max || '-') + '</td>';
+                    html += '</tr>';
+                });
+
+                html += '</tbody></table></div>';
+            }
+
+            document.getElementById('matrixTableContainer').innerHTML = html;
+
+            // 渲染 IOPS-延迟曲线
+            renderIopsLatencyChart(data);
+
+            // 渲染热力图
+            _heatmapData = data;
+            renderHeatmap();
+        });
+}
+
+// IOPS-延迟曲线渲染
+function renderIopsLatencyChart(data) {
+    // 检查是否有多个 iodepth（递增压力数据）
+    var devices = data.devices;
+    var datasets = [];
+    var colors = ['#2196F3', '#FF5722', '#4CAF50', '#9C27B0', '#FF9800', '#607D8B'];
+    var colorIdx = 0;
+    var hasMultiDepth = false;
+
+    for (var dev in devices) {
+        var subs = devices[dev];
+        // 按 bs+rw 分组
+        var groups = {};
+        subs.forEach(function(st) {
+            var key = st.fio_bs + '_' + st.fio_rw;
+            if (!groups[key]) groups[key] = [];
+            groups[key].push(st);
+        });
+
+        for (var key in groups) {
+            var points = groups[key];
+            if (points.length < 2) continue; // 需要至少 2 个 iodepth 才能画曲线
+            hasMultiDepth = true;
+
+            // 按 iodepth 数值排序
+            points.sort(function(a, b) {
+                return parseInt(a.iodepth) - parseInt(b.iodepth);
+            });
+
+            var color = colors[colorIdx % colors.length];
+            colorIdx++;
+
+            datasets.push({
+                label: key + ' @ ' + dev,
+                data: points.map(function(p) {
+                    return { x: p.iops || 0, y: p.lat_avg || 0 };
+                }),
+                borderColor: color,
+                backgroundColor: color + '33',
+                borderWidth: 2,
+                pointRadius: 5,
+                pointHoverRadius: 8,
+                showLine: true,
+                tension: 0.3,
+                // 在每个点上标注 iodepth
+                pointLabels: points.map(function(p) { return p.iodepth + 'D'; }),
+            });
+        }
+    }
+
+    if (!hasMultiDepth) return;
+
+    document.getElementById('iopsLatencyCard').style.display = '';
+
+    var ctx = document.getElementById('iopsLatencyChart').getContext('2d');
+    new Chart(ctx, {
+        type: 'scatter',
+        data: { datasets: datasets },
+        options: {
+            responsive: true,
+            interaction: { mode: 'nearest', intersect: true },
+            scales: {
+                x: {
+                    title: { display: true, text: 'IOPS' },
+                    beginAtZero: true,
+                },
+                y: {
+                    title: { display: true, text: '平均延迟 (us)' },
+                    beginAtZero: true,
+                }
+            },
+            plugins: {
+                tooltip: {
+                    callbacks: {
+                        label: function(ctx) {
+                            var ds = ctx.dataset;
+                            var idx = ctx.dataIndex;
+                            var depthLabel = ds.pointLabels ? ds.pointLabels[idx] : '';
+                            return ds.label + ' [' + depthLabel + ']: IOPS=' +
+                                ctx.parsed.x.toFixed(0) + ', Lat=' +
+                                ctx.parsed.y.toFixed(1) + 'us';
+                        }
+                    }
+                }
+            }
+        }
+    });
+
+    // 自动找拐点
+    function findKneePoint(points) {
+        if (points.length < 3) return null;
+        var maxCurvature = 0, kneeIdx = 0;
+        for (var i = 1; i < points.length - 1; i++) {
+            var latGrowthBefore = (points[i].y - points[i-1].y) / Math.max(points[i-1].y, 1);
+            var latGrowthAfter = (points[i+1].y - points[i].y) / Math.max(points[i].y, 1);
+            var curvature = latGrowthAfter - latGrowthBefore;
+            if (curvature > maxCurvature) {
+                maxCurvature = curvature;
+                kneeIdx = i;
+            }
+        }
+        return maxCurvature > 0.3 ? kneeIdx : null;
+    }
+
+    // 诊断结论
+    var diagHtml = '';
+    for (var di = 0; di < datasets.length; di++) {
+        var ds = datasets[di];
+        var pts = ds.data;
+        var knee = findKneePoint(pts);
+        if (knee !== null) {
+            var kp = pts[knee];
+            var depth = ds.pointLabels[knee];
+            diagHtml += '<div>🟢 <strong>' + ds.label + '</strong>: ' +
+                '拐点在 ' + depth + '，IOPS=' + kp.x.toFixed(0) +
+                '，延迟=' + kp.y.toFixed(0) + 'us</div>';
+        } else if (pts.length >= 2) {
+            var lastLat = pts[pts.length-1].y;
+            if (lastLat > 5000) {
+                diagHtml += '<div>🔴 <strong>' + ds.label + '</strong>: ' +
+                    '最高队列深度延迟已达 ' + lastLat.toFixed(0) + 'us，存储负载较高</div>';
+            } else {
+                diagHtml += '<div>🟡 <strong>' + ds.label + '</strong>: ' +
+                    '未检测到拐点，建议扩大 iodepth 范围</div>';
+            }
+        }
+    }
+    // 显示在图表下方
+    var diagEl = document.getElementById('iopsLatencyDiag');
+    if (diagEl) diagEl.innerHTML = diagHtml;
+}
+
+// 热力图渲染
+var _heatmapData = null;
+
+function renderHeatmap() {
+    if (!_heatmapData) return;
+    var data = _heatmapData;
+    var metric = document.getElementById('heatmapMetric').value;
+    var devices = data.devices;
+
+    // 填充设备选择器
+    var deviceSelect = document.getElementById('heatmapDevice');
+    var deviceList = Object.keys(devices);
+    if (deviceSelect.options.length === 0) {
+        deviceList.forEach(function(dev) {
+            var opt = document.createElement('option');
+            opt.value = dev;
+            opt.textContent = dev;
+            deviceSelect.appendChild(opt);
+        });
+    }
+
+    var selectedDev = deviceSelect.value || deviceList[0];
+    var subs = devices[selectedDev];
+    if (!subs) return;
+
+    // 收集所有 bs 和 rw 值
+    var bsSet = [], rwSet = [];
+    var map = {};
+    subs.forEach(function(st) {
+        if (bsSet.indexOf(st.fio_bs) === -1) bsSet.push(st.fio_bs);
+        if (rwSet.indexOf(st.fio_rw) === -1) rwSet.push(st.fio_rw);
+        map[st.fio_bs + '|' + st.fio_rw] = st;
+    });
+
+    if (bsSet.length < 2 || rwSet.length < 2) {
+        document.getElementById('heatmapCard').style.display = 'none';
+        return;
+    }
+
+    document.getElementById('heatmapCard').style.display = '';
+
+    // 找最大最小值用于颜色映射
+    var vals = subs.map(function(st) { return st[metric] || 0; }).filter(function(v) { return v > 0; });
+    var minVal = Math.min.apply(null, vals);
+    var maxVal = Math.max.apply(null, vals);
+
+    // 对延迟类指标反转颜色（越低越绿）
+    var isLatency = metric.indexOf('lat') !== -1;
+
+    var html = '<h6>' + selectedDev + '</h6>';
+    html += '<table class="table table-sm table-bordered" style="text-align:center;">';
+    html += '<thead><tr><th>bs \\ rw</th>';
+    rwSet.forEach(function(rw) {
+        html += '<th>' + rw + '</th>';
+    });
+    html += '</tr></thead><tbody>';
+
+    bsSet.forEach(function(bs) {
+        html += '<tr><th>' + bs + '</th>';
+        rwSet.forEach(function(rw) {
+            var st = map[bs + '|' + rw];
+            var val = st ? (st[metric] || 0) : 0;
+            var pct = maxVal > minVal ? (val - minVal) / (maxVal - minVal) : 0.5;
+            if (isLatency) pct = 1 - pct; // 延迟越低越绿
+
+            // 绿(好) → 黄 → 红(差)
+            var r, g, b;
+            if (pct > 0.5) {
+                var t = (pct - 0.5) * 2;
+                r = Math.round(34 + (76 - 34) * (1 - t));
+                g = Math.round(139 + (175 - 139) * (1 - t));
+                b = Math.round(34 + (80 - 34) * (1 - t));
+            } else {
+                var t = pct * 2;
+                r = Math.round(220 + (200 - 220) * t);
+                g = Math.round(38 + (150 - 38) * t);
+                b = Math.round(38 + (50 - 38) * t);
+            }
+            var bg = 'rgba(' + r + ',' + g + ',' + b + ',0.2)';
+            var color = 'rgb(' + r + ',' + g + ',' + b + ')';
+
+            var display = val;
+            if (val >= 1000000) display = (val/1000000).toFixed(1) + 'M';
+            else if (val >= 1000) display = (val/1000).toFixed(1) + 'K';
+            else display = val.toFixed ? val.toFixed(1) : val;
+
+            html += '<td style="background:' + bg + ';color:' + color + ';font-weight:600;cursor:pointer;" ';
+            html += 'onclick="jumpToSubtask(' + (st ? st.id : 0) + ')" title="点击查看趋势">';
+            html += display;
+            html += '</td>';
+        });
+        html += '</tr>';
+    });
+
+    html += '</tbody></table>';
+    document.getElementById('heatmapContainer').innerHTML = html;
+
+    // 找最优最差
+    var allVals = subs.filter(function(s) { return s[metric] > 0; });
+    if (allVals.length > 1) {
+        allVals.sort(function(a, b) { return b[metric] - a[metric]; });
+        var best = isLatency ? allVals[allVals.length-1] : allVals[0];
+        var worst = isLatency ? allVals[0] : allVals[allVals.length-1];
+        var ratio = (best[metric] / Math.max(worst[metric], 1)).toFixed(1);
+        document.getElementById('heatmapDiag').innerHTML =
+            '<div>🟢 最优: ' + best.fio_bs + '_' + best.fio_rw + '_' + best.fio_iodepth + 'D = ' +
+                best[metric].toFixed(0) + '</div>' +
+            '<div>🔴 最差: ' + worst.fio_bs + '_' + worst.fio_rw + '_' + worst.fio_iodepth + 'D = ' +
+                worst[metric].toFixed(0) + '（差 ' + ratio + ' 倍）</div>';
+    }
+}
+
+function jumpToSubtask(subId) {
+    if (!subId) return;
+    var select = document.getElementById('subtaskSelect');
+    if (select) {
+        select.value = subId;
+        loadAllCharts();
+        select.scrollIntoView({behavior: 'smooth'});
+    }
+}
+
+function toggleProgressLog() {
+    const card = document.getElementById('progressLogCard');
+    if (card.style.maxHeight === '0px') {
+        card.style.maxHeight = '300px';
+        card.style.overflowY = 'auto';
+        card.style.padding = '';
+    } else {
+        card.style.maxHeight = '0px';
+        card.style.overflowY = 'hidden';
+        card.style.padding = '0';
+    }
+}
+
+// 子任务复跑功能
+function rerunSubTask(taskId, subTaskId, btn) {
+    if (!confirm('确定要复跑该子任务吗？将清除原有数据并重新执行。')) return;
+
+    btn.disabled = true;
+    btn.textContent = '提交中...';
+
+    fetch('/api/tasks/' + taskId + '/subtasks/' + subTaskId + '/rerun', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'}
+    })
+    .then(function(r) { return r.json(); })
+    .then(function(data) {
+        if (data.success) {
+            btn.textContent = '执行中...';
+            btn.classList.remove('btn-outline-primary');
+            btn.classList.add('btn-outline-warning');
+            // 开始轮询任务状态
+            pollRerunStatus(taskId, subTaskId, btn);
+        } else {
+            alert('复跑失败: ' + data.message);
+            btn.disabled = false;
+            btn.textContent = '复跑';
+        }
+    })
+    .catch(function(err) {
+        alert('请求失败: ' + err);
+        btn.disabled = false;
+        btn.textContent = '复跑';
+    });
+}
+
+function toggleSubSelectAll(source) {
+    document.querySelectorAll('.subCheck').forEach(function(cb) {
+        cb.checked = source.checked;
+    });
+    updateRerunCount();
+}
+
+document.addEventListener('change', function(e) {
+    if (e.target.classList.contains('subCheck')) {
+        updateRerunCount();
+    }
+});
+
+function updateRerunCount() {
+    var count = document.querySelectorAll('.subCheck:checked').length;
+    document.getElementById('rerunCount').textContent = count;
+    document.getElementById('batchRerunBtn').style.display = count > 0 ? '' : 'none';
+}
+
+function batchRerunSubs() {
+    var ids = Array.from(document.querySelectorAll('.subCheck:checked'))
+        .map(function(cb) { return parseInt(cb.value); });
+    if (!ids.length) return;
+    if (!confirm('确定批量复跑选中的 ' + ids.length + ' 个子任务？将清除原有数据并串行重新执行。')) return;
+
+    var btn = document.getElementById('batchRerunBtn');
+    btn.disabled = true;
+    btn.textContent = '提交中...';
+
+    fetch('/api/tasks/' + taskId + '/subtasks/batch_rerun', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ids: ids})
+    })
+    .then(function(r) { return r.json(); })
+    .then(function(data) {
+        if (data.success) {
+            btn.textContent = '执行中...';
+            // 轮询状态
+            pollRerunStatus(taskId, null, btn);
+        } else {
+            alert('提交失败: ' + data.message);
+            btn.disabled = false;
+            updateRerunCount();
+        }
+    })
+    .catch(function(err) {
+        alert('请求失败: ' + err);
+        btn.disabled = false;
+        updateRerunCount();
+    });
+}
+
+function pollRerunStatus(taskId, subTaskId, btn) {
+    var interval = setInterval(function() {
+        fetch('/api/tasks/' + taskId + '/status')
+        .then(function(r) { return r.json(); })
+        .then(function(data) {
+            if (data.success) {
+                if (data.status === 'completed' || data.status === 'partial_failed' || data.status === 'failed') {
+                    clearInterval(interval);
+                    // 刷新页面显示新结果
+                    location.reload();
+                }
+            }
+        })
+        .catch(function(err) {
+            console.error('轮询失败:', err);
+        });
+    }, 3000);
+
+    // 5 分钟后停止轮询
+    setTimeout(function() { clearInterval(interval); }, 300000);
+}
+</script>
+
+<div class="modal fade" id="remoteLogModal" tabindex="-1">
+    <div class="modal-dialog modal-xl">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">远端日志 - subtask <span id="rlSubTaskId"></span></h5>
+                <div class="ms-3">
+                    <select class="form-select form-select-sm" id="rlFileSelect" onchange="loadRemoteLogFile()" style="width:auto;display:inline-block">
+                        <option value="stdout.log">stdout.log</option>
+                        <option value="stderr.log">stderr.log</option>
+                        <option value="fio_json.txt">fio_json.txt</option>
+                        <option value="runner.sh">runner.sh</option>
+                        <option value="job.fio">job.fio</option>
+                    </select>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div id="rlLoading" class="text-center text-muted py-3">加载中...</div>
+                <div id="rlError" class="alert alert-warning" style="display:none"></div>
+                <pre id="rlContent" class="bg-dark text-light p-3 rounded" style="max-height:70vh;overflow:auto;font-size:12px;display:none"></pre>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+let _rlTaskId = null;
+let _rlSubTaskId = null;
+
+function showRemoteLog(taskId, subTaskId) {
+    _rlTaskId = taskId;
+    _rlSubTaskId = subTaskId;
+    document.getElementById('rlSubTaskId').textContent = subTaskId;
+    document.getElementById('rlFileSelect').value = 'stdout.log';
+    document.getElementById('rlContent').style.display = 'none';
+    document.getElementById('rlError').style.display = 'none';
+    document.getElementById('rlLoading').style.display = 'block';
+    new bootstrap.Modal(document.getElementById('remoteLogModal')).show();
+    loadRemoteLogFile();
+}
+
+function loadRemoteLogFile() {
+    if (!_rlTaskId || !_rlSubTaskId) return;
+    const fileName = document.getElementById('rlFileSelect').value;
+    document.getElementById('rlContent').style.display = 'none';
+    document.getElementById('rlError').style.display = 'none';
+    document.getElementById('rlLoading').style.display = 'block';
+
+    fetch(`/api/tasks/${_rlTaskId}/remote_logs/${_rlSubTaskId}?file=${encodeURIComponent(fileName)}`)
+        .then(r => r.json())
+        .then(data => {
+            document.getElementById('rlLoading').style.display = 'none';
+            if (data.success) {
+                const el = document.getElementById('rlContent');
+                el.textContent = data.content || '(空文件)';
+                el.style.display = 'block';
+                if (data.truncated) {
+                    const errEl = document.getElementById('rlError');
+                    errEl.textContent = '文件过大，仅显示最后 1MB 内容';
+                    errEl.style.display = 'block';
+                }
+            } else {
+                const errEl = document.getElementById('rlError');
+                errEl.textContent = data.message || '读取失败';
+                errEl.style.display = 'block';
+            }
+        })
+        .catch(err => {
+            document.getElementById('rlLoading').style.display = 'none';
+            const errEl = document.getElementById('rlError');
+            errEl.textContent = '请求失败: ' + err.message;
+            errEl.style.display = 'block';
+        });
+}
+</script>
+{% endblock %}

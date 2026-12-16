@@ -1,0 +1,199 @@
+{% extends "base.html" %}
+
+{% block title %}基线对比 - FIO 性能测试平台{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-12">
+        <h1 class="mb-4">基线对比</h1>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-12">
+        <div class="card fio-card mb-4">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    {% if overall == 'PASS' %}
+                        <span class="fio-badge fio-badge-success">总体: PASS</span>
+                    {% elif overall == 'WARN' %}
+                        <span class="fio-badge fio-badge-warning">总体: WARN</span>
+                    {% elif overall == 'FAIL' %}
+                        <span class="fio-badge fio-badge-danger">总体: FAIL</span>
+                    {% else %}
+                        <span class="text-secondary">总体: {{ compare_result.overall | default(overall) }}</span>
+                    {% endif %}
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <strong>当前任务：</strong>
+                        <a href="{{ url_for('tasks.task_detail_page', task_id=task.id) }}">{{ task.name }}</a>
+                        <small class="text-muted ms-2">{{ task.created_at[:16] if task.created_at else '' }}</small>
+                    </div>
+                    <div class="col-md-6">
+                        <strong>基线任务：</strong>
+                        <a href="{{ url_for('tasks.task_detail_page', task_id=baseline_task.id) }}">{{ baseline_task.name }}</a>
+                        <small class="text-muted ms-2">{{ baseline_task.created_at[:16] if baseline_task.created_at else '' }}</small>
+                    </div>
+                </div>
+                <hr>
+                {% if compare_results %}
+                <!-- 多场景逐场景对比 -->
+                <div class="fio-table-wrapper">
+                <table class="table fio-table">
+                    <colgroup>
+                        <col style="width: 12%">
+                        <col style="width: 10%">
+                        <col style="width: 12%">
+                        <col style="width: 14%">
+                        <col style="width: 14%">
+                        <col style="width: 14%">
+                        <col style="width: 12%">
+                        <col style="width: 12%">
+                    </colgroup>
+                    <thead>
+                        <tr>
+                            <th>场景</th>
+                            <th>设备</th>
+                            <th>指标</th>
+                            <th>基线值</th>
+                            <th>当前值</th>
+                            <th>变化</th>
+                            <th>状态</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for cr in compare_results %}
+                        {% for metric_name, metric_data in cr.metrics.items() %}
+                        <tr>
+                            {% if loop.first %}
+                            <td class="truncate col-text" title="{{ cr.scenario }}" rowspan="{{ cr.metrics|length }}">{{ cr.scenario }}</td>
+                            <td class="truncate col-text" title="{{ cr.device }}" rowspan="{{ cr.metrics|length }}">{{ cr.device }}</td>
+                            {% endif %}
+                            <td>
+                                {% if metric_name == 'iops' %}
+                                    IOPS
+                                {% elif metric_name == 'bw' %}
+                                    带宽
+                                {% elif metric_name == 'lat_avg' %}
+                                    平均时延
+                                {% elif metric_name == 'lat_99' %}
+                                    TP99时延
+                                {% else %}
+                                    {{ metric_name }}
+                                {% endif %}
+                            </td>
+                            <td class="col-num">{{ metric_data.baseline }}</td>
+                            <td class="col-num">{{ metric_data.current }}</td>
+                            <td class="col-num {% if metric_data.status == 'FAIL' %}text-danger fw-bold{% elif metric_data.status == 'WARN' %}text-warning fw-bold{% elif metric_data.status == 'PASS' %}text-success{% endif %}">
+                                {% if metric_data.change_pct > 0 %}+{% endif %}{{ metric_data.change_pct }}%
+                            </td>
+                            <td>
+                                {% if metric_data.status == 'PASS' %}
+                                    <span class="fio-badge fio-badge-success">通过</span>
+                                {% elif metric_data.status == 'WARN' %}
+                                    <span class="fio-badge fio-badge-warning">警告</span>
+                                {% elif metric_data.status == 'FAIL' %}
+                                    <span class="fio-badge fio-badge-danger">失败</span>
+                                {% else %}
+                                    <span class="fio-badge fio-badge-muted">{{ metric_data.status }}</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                        {% endfor %}
+                    </tbody>
+                </table>
+                </div>
+
+                <div class="mt-3 text-muted">
+                    汇总统计：共 {{ compare_results|length }} 个场景，
+                    <span class="text-success">PASS={{ pass_count }}</span>，
+                    <span class="text-warning">WARN={{ warn_count }}</span>，
+                    <span class="text-danger">FAIL={{ fail_count }}</span>
+                </div>
+
+                {% elif compare_result %}
+                <!-- 兼容老模式单行对比 -->
+                <div class="fio-table-wrapper">
+                <table class="table fio-table">
+                    <colgroup>
+                        <col style="width: 15%">
+                        <col style="width: 20%">
+                        <col style="width: 20%">
+                        <col style="width: 20%">
+                        <col style="width: 25%">
+                    </colgroup>
+                    <thead>
+                        <tr>
+                            <th>指标</th>
+                            <th>基线值</th>
+                            <th>当前值</th>
+                            <th>变化</th>
+                            <th>状态</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for metric, data in compare_result.details.items() %}
+                        <tr>
+                            <td>
+                                {% if metric == 'total_iops' %}
+                                    IOPS
+                                {% elif metric == 'total_bw' %}
+                                    带宽
+                                {% elif metric == 'avg_lat' %}
+                                    平均时延
+                                {% elif metric == 'avg_lat_99' %}
+                                    TP99时延
+                                {% else %}
+                                    {{ metric }}
+                                {% endif %}
+                            </td>
+                            <td class="col-num">{{ data.baseline }}</td>
+                            <td class="col-num">{{ data.current }}</td>
+                            <td class="col-num {% if data.status == 'FAIL' %}text-danger fw-bold{% elif data.status == 'WARN' %}text-warning fw-bold{% elif data.status == 'PASS' %}text-success{% endif %}">
+                                {% if data.change_pct > 0 %}+{% endif %}{{ data.change_pct }}%
+                            </td>
+                            <td>
+                                {% if data.status == 'PASS' %}
+                                    <span class="fio-badge fio-badge-success">通过</span>
+                                {% elif data.status == 'WARN' %}
+                                    <span class="fio-badge fio-badge-warning">警告</span>
+                                {% elif data.status == 'FAIL' %}
+                                    <span class="fio-badge fio-badge-danger">失败</span>
+                                {% else %}
+                                    <span class="fio-badge fio-badge-muted">{{ data.status }}</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+                </div>
+                {% else %}
+                <p class="text-muted">暂无对比数据</p>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="card fio-card mb-4">
+            <div class="card-header">
+                <h5 class="mb-0">对比说明</h5>
+            </div>
+            <div class="card-body">
+                <ul class="mb-0">
+                    <li><strong>IOPS/带宽:</strong> 降低超过 5% 标黄，超过 10% 标红</li>
+                    <li><strong>平均时延:</strong> 升高超过 10% 标黄，超过 20% 标红</li>
+                    <li><strong>TP99时延:</strong> 升高超过 15% 标黄，超过 30% 标红</li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="d-grid gap-2">
+            <a href="{{ url_for('tasks.task_detail_page', task_id=task.id) }}" class="btn btn-outline-secondary">返回任务详情</a>
+        </div>
+    </div>
+</div>
+{% endblock %}

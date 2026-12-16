@@ -1,0 +1,191 @@
+{% extends "base.html" %}
+
+{% block title %}基线管理 - FIO 性能测试平台{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-12">
+        <h1 class="mb-4">基线管理</h1>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-12">
+        <div class="row mb-3">
+            <div class="col-md-12">
+                <button type="button" class="btn btn-outline-danger" id="batchDeleteBaselinesBtn" style="display:none;" onclick="batchDeleteBaselines()">
+                    删除选中 (<span id="baselineSelectedCount">0</span>)
+                </button>
+            </div>
+        </div>
+        <div class="fio-table-wrapper">
+        <table class="table table-striped fio-table">
+            <colgroup>
+                <col style="width: 3%">
+                <col style="width: 4%">
+                <col style="width: 14%">
+                <col style="width: 19%">
+                <col style="width: 19%">
+                <col style="width: 8%">
+                <col style="width: 14%">
+                <col style="width: 19%">
+            </colgroup>
+            <thead>
+                <tr>
+                    <th><input type="checkbox" class="form-check-input" id="selectAllBaselines" onclick="toggleSelectAll(this, 'baselineCheck')"></th>
+                    <th>ID</th>
+                    <th>场景</th>
+                    <th>基线任务</th>
+                    <th>描述</th>
+                    <th>状态</th>
+                    <th>创建时间</th>
+                    <th>操作</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for baseline in baselines %}
+                <tr>
+                    <td><input type="checkbox" class="form-check-input baselineCheck" value="{{ baseline.id }}"></td>
+                    <td>{{ baseline.id }}</td>
+                    <td class="truncate col-text" title="{{ baseline.scenario_name }}">{{ baseline.scenario_name }}</td>
+                    <td class="truncate col-text" title="{{ baseline.task_name }}">
+                        <a href="{{ url_for('tasks.task_detail_page', task_id=baseline.task_id) }}">{{ baseline.task_name }}</a>
+                    </td>
+                    <td class="truncate col-text" title="{{ baseline.description or '' }}">{{ baseline.description or '-' }}</td>
+                    <td>
+                        {% if baseline.is_active %}
+                            <span class="fio-badge fio-badge-success">生效中</span>
+                        {% else %}
+                            <span class="fio-badge fio-badge-muted">未激活</span>
+                        {% endif %}
+                    </td>
+                    <td>{{ baseline.created_at[:16] if baseline.created_at else '-' }}</td>
+                    <td>
+                        {% if baseline.is_active %}
+                            <span class="fio-badge fio-badge-success me-1">已激活</span>
+                        {% else %}
+                            <button type="button" class="btn btn-sm btn-outline-primary me-1" onclick="setActive({{ baseline.id }}, {{ baseline.scenario_id }})">激活</button>
+                        {% endif %}
+                        <a href="{{ url_for('tasks.task_detail_page', task_id=baseline.task_id) }}" class="btn btn-sm btn-outline-info me-1">查看</a>
+                        <button type="button" class="btn btn-sm btn-outline-danger" onclick="deleteBaseline({{ baseline.id }})">删除</button>
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="8" class="text-center text-muted">暂无基线，请在任务详情中设置</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        </div>
+    </div>
+</div>
+
+{% if not baselines %}
+<div class="row mt-4">
+    <div class="col-md-12">
+        <div class="alert alert-info">
+            <h5>如何设置基线？</h5>
+            <ol class="mb-0">
+                <li>在 <a href="{{ url_for('tasks.task_list_page') }}">任务列表</a> 中找到已完成的任务</li>
+                <li>点击"详情"进入任务详情页</li>
+                <li>点击"设为基线"按钮</li>
+            </ol>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function setActive(baselineId, scenarioId) {
+    if (!confirm('确定要激活该基线吗？')) return;
+
+    fetch(`/api/baselines/${baselineId}/set_active`, {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({scenario_id: scenarioId})
+    })
+    .then(r => r.json())
+    .then(data => {
+        if (data.success) {
+            location.reload();
+        } else {
+            alert('设置失败: ' + data.message);
+        }
+    })
+    .catch(err => alert('请求失败: ' + err));
+}
+
+function deleteBaseline(baselineId) {
+    if (!confirm('确定要删除该基线吗？')) return;
+
+    fetch(`/api/baselines/${baselineId}`, {
+        method: 'DELETE',
+        headers: {'Content-Type': 'application/json'}
+    })
+    .then(r => r.json())
+    .then(data => {
+        if (data.success) {
+            location.reload();
+        } else {
+            alert('删除失败: ' + data.message);
+        }
+    })
+    .catch(err => alert('请求失败: ' + err));
+}
+
+// 全选/反选
+function toggleSelectAll(source, className) {
+    document.querySelectorAll('.' + className).forEach(cb => {
+        cb.checked = source.checked;
+    });
+    updateBaselineSelectedCount();
+}
+
+// 监听每个 checkbox 变化
+document.addEventListener('change', function(e) {
+    if (e.target.classList.contains('baselineCheck')) {
+        updateBaselineSelectedCount();
+    }
+});
+
+function updateBaselineSelectedCount() {
+    const checked = document.querySelectorAll('.baselineCheck:checked');
+    const count = checked.length;
+    document.getElementById('baselineSelectedCount').textContent = count;
+    document.getElementById('batchDeleteBaselinesBtn').style.display = count > 0 ? '' : 'none';
+    
+    const all = document.querySelectorAll('.baselineCheck');
+    const selectAll = document.getElementById('selectAllBaselines');
+    if (selectAll) {
+        selectAll.checked = all.length > 0 && checked.length === all.length;
+        selectAll.indeterminate = checked.length > 0 && checked.length < all.length;
+    }
+}
+
+function batchDeleteBaselines() {
+    const checked = document.querySelectorAll('.baselineCheck:checked');
+    const ids = Array.from(checked).map(cb => parseInt(cb.value));
+    
+    if (ids.length === 0) return;
+    if (!confirm(`确定要删除选中的 ${ids.length} 个基线吗？`)) return;
+    
+    fetch('/api/baselines/batch_delete', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ids: ids})
+    })
+    .then(r => r.json())
+    .then(data => {
+        if (data.success) {
+            location.reload();
+        } else {
+            alert('批量删除失败: ' + data.message);
+        }
+    })
+    .catch(err => alert('请求失败: ' + err));
+}
+</script>
+{% endblock %}
