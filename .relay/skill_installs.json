@@ -1,0 +1,38 @@
+{
+  "installs": [
+    {
+      "skill_name": "evs-specification-architect",
+      "source_registry": "relay-suzang",
+      "source_url": "https://szv-open.codehub.huawei.com/innersource/RelayAgent_G/relay-suzang/-/tree/master/skills/evs-specification-architect",
+      "installed_version": "latest",
+      "installed_at": "2026-07-02T15:45:34.389800",
+      "install_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform\\.skills\\evs-specification-architect",
+      "checksum": "sha256:884ddad99b764b305684279efc0b584ffe73d4292c384b1fa66d8d034f1929cd",
+      "scope": "project",
+      "original_skill_name": "evs-specification-architect"
+    },
+    {
+      "skill_name": "huawei-devops-toolkit",
+      "source_registry": "relay-suzang",
+      "source_url": "https://szv-open.codehub.huawei.com/innersource/RelayAgent_G/relay-suzang/-/tree/master/skills/huawei-devops-toolkit",
+      "installed_version": "latest",
+      "installed_at": "2026-07-03T12:07:19.137764",
+      "install_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform\\.skills\\huawei-devops-toolkit",
+      "checksum": "sha256:5414b15a1edffe01001442377c2faf4e305ebfbeca469a0fbd1bdf765c819532",
+      "scope": "project",
+      "original_skill_name": "huawei-devops-toolkit"
+    },
+    {
+      "skill_name": "codehub-mr-review",
+      "source_registry": "agentcenter",
+      "source_url": "agentcenter://skills/codehub-mr-review@0.1.3",
+      "installed_version": "0.1.3",
+      "installed_at": "2026-07-06T11:04:38.078818",
+      "install_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform\\.skills\\codehub-mr-review",
+      "checksum": "sha256:50aeeba03f9faa6e74432859b56a0e81a9d9545643ce466f1e27709f2ebade7e",
+      "scope": "project",
+      "original_skill_name": "codehub-mr-review"
+    }
+  ],
+  "updated_at": "2026-07-06T11:04:38.078818"
+}

@@ -1,0 +1,2477 @@
+[
+  {
+    "operation_type": "shell_command",
+    "pattern": "^cd\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-06T11:44:58.606715",
+    "expires_at": "2027-07-06T11:44:58.606715",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "code_modification",
+    "pattern": "D:\\\\sofot\\\\fio_perf_platform\\\\fio_perf_platform\\\\tests\\\\test_device_lock_reentrant\\.py",
+    "scope": "project",
+    "approved_at": "2026-07-06T11:45:56.001667",
+    "expires_at": "2027-07-06T11:45:56.001667",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "code_modification",
+    "pattern": "D:\\\\sofot\\\\fio_perf_platform\\\\fio_perf_platform\\\\services\\\\task_engine\\\\orchestrator\\.py",
+    "scope": "project",
+    "approved_at": "2026-07-06T11:47:24.730607",
+    "expires_at": "2027-07-06T11:47:24.730607",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^/F\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-06T12:02:56.965105",
+    "expires_at": "2027-07-06T12:02:56.965105",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^taskkill\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-06T12:02:59.912920",
+    "expires_at": "2027-07-06T12:02:59.912920",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^\\\\\"N/A\\\\\"\\)\\}'\\)\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-06T12:03:22.019092",
+    "expires_at": "2027-07-06T12:03:22.019092",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^/api/tasks:\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-06T12:03:50.722250",
+    "expires_at": "2027-07-06T12:03:50.722250",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^/api/version:\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-06T12:03:52.503063",
+    "expires_at": "2027-07-06T12:03:52.503063",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^netstat\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-06T12:04:42.053367",
+    "expires_at": "2027-07-06T12:04:42.053367",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^/PID\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-06T12:04:52.288364",
+    "expires_at": "2027-07-06T12:04:52.288364",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^/F\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-06T12:04:55.057580",
+    "expires_at": "2027-07-06T12:04:55.057580",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^\\\\\"N/A\\\\\"\\)\\}'\\)\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-06T12:05:30.550863",
+    "expires_at": "2027-07-06T12:05:30.550863",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^/PID\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-06T14:11:56.807411",
+    "expires_at": "2027-07-06T14:11:56.807411",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^/F\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-06T14:11:58.921208",
+    "expires_at": "2027-07-06T14:11:58.921208",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^powershell\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-06T14:12:25.208572",
+    "expires_at": "2027-07-06T14:12:25.208572",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^/tmp/flask_restart\\.log\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-06T14:13:46.906140",
+    "expires_at": "2027-07-06T14:13:46.906140",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^\\\\\"\\?\\\\\"\\)\\}'\\)\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-06T14:17:05.302322",
+    "expires_at": "2027-07-06T14:17:05.302322",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^\\\\n\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-06T14:18:47.869930",
+    "expires_at": "2027-07-06T14:18:47.869930",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^\\\\\"N/A\\\\\"\\)\\}'\\)\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-06T14:21:54.944736",
+    "expires_at": "2027-07-06T14:21:54.944736",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^C:\\\\Users\\\\7\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-06T14:22:15.160301",
+    "expires_at": "2027-07-06T14:22:15.160301",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^/\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-06T14:22:17.458484",
+    "expires_at": "2027-07-06T14:22:17.458484",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^/tmp/flask_restart\\.log\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-06T15:14:17.280656",
+    "expires_at": "2027-07-06T15:14:17.280656",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^\\\\\"N/A\\\\\"\\)\\}'\\)\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-06T15:20:31.186148",
+    "expires_at": "2027-07-06T15:20:31.186148",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^/tmp/flask_restart\\.log\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-06T15:50:30.734669",
+    "expires_at": "2027-07-06T15:50:30.734669",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^\\\\\"N/A\\\\\"\\)\\}'\\)\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-06T16:27:25.382774",
+    "expires_at": "2027-07-06T16:27:25.382774",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^\\\\\"N/A\\\\\"\\)\\)\\}'\\)\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-06T16:31:34.822987",
+    "expires_at": "2027-07-06T16:31:34.822987",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^\\\\\"None\\\\\"\\}'\\)\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-06T16:59:50.977343",
+    "expires_at": "2027-07-06T16:59:50.977343",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^\\\\\"None\\\\\"\\}'\\)\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-06T17:08:02.727987",
+    "expires_at": "2027-07-06T17:08:02.727987",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^/tmp/flask_restart\\.log\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-06T17:24:56.850093",
+    "expires_at": "2027-07-06T17:24:56.850093",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^/tmp/flask_restart\\.log\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-06T17:28:50.211318",
+    "expires_at": "2027-07-06T17:28:50.211318",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^\\\\\"None\\\\\"\\}'\\)\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-06T17:30:18.314017",
+    "expires_at": "2027-07-06T17:30:18.314017",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^\\\\\"\\\\\"\\)\\[:200\\]\\}'\\)\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-06T17:35:16.985654",
+    "expires_at": "2027-07-06T17:35:16.985654",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^\\\\\"None\\\\\"\\}'\\)\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-06T17:49:07.531234",
+    "expires_at": "2027-07-06T17:49:07.531234",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^\\\\\"None\\\\\"\\}'\\)\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-06T17:49:37.285699",
+    "expires_at": "2027-07-06T17:49:37.285699",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^/tmp/flask_restart\\.log\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-06T17:50:22.470758",
+    "expires_at": "2027-07-06T17:50:22.470758",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^\\\\\"None\\\\\"\\}'\\)\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-07T09:50:27.421845",
+    "expires_at": "2027-07-07T09:50:27.421845",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^/tmp/flask_restart\\.log\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-07T09:58:29.885007",
+    "expires_at": "2027-07-07T09:58:29.885007",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^/PID\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-07T10:17:33.430300",
+    "expires_at": "2027-07-07T10:17:33.430300",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^/F\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-07T10:17:36.438934",
+    "expires_at": "2027-07-07T10:17:36.438934",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^\\\\\"None\\\\\"\\}'\\)\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-07T10:28:06.932245",
+    "expires_at": "2027-07-07T10:28:06.932245",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^\\\\\"failed\\\\\"\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-07T10:28:09.638496",
+    "expires_at": "2027-07-07T10:28:09.638496",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^\\\\\\\\nSubtask\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-07T10:28:30.625376",
+    "expires_at": "2027-07-07T10:28:30.625376",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^\\\\\\\\n===\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-07T10:29:02.328668",
+    "expires_at": "2027-07-07T10:29:02.328668",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^/tmp/fio_platform/fio\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-07T10:30:00.427778",
+    "expires_at": "2027-07-07T10:30:00.427778",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^/tmp/fio_platform/\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-07T10:31:47.604319",
+    "expires_at": "2027-07-07T10:31:47.604319",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^/tmp/flask_restart\\.log\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-07T10:37:05.422855",
+    "expires_at": "2027-07-07T10:37:05.422855",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^/tmp/flask_restart\\.log\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-07T10:38:10.983647",
+    "expires_at": "2027-07-07T10:38:10.983647",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^/tmp/flask_restart\\.log\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-07T11:36:41.652646",
+    "expires_at": "2027-07-07T11:36:41.652646",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^/tmp/flask_restart\\.log\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-07T11:37:52.521675",
+    "expires_at": "2027-07-07T11:37:52.521675",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^/tmp/flask_restart\\.log\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-07T14:28:59.985595",
+    "expires_at": "2027-07-07T14:28:59.985595",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^\\\\\"%Bug9%\\\\\"\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-07T14:45:02.260950",
+    "expires_at": "2027-07-07T14:45:02.260950",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^\\\\\"%clone%\\\\\"\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-07T14:46:44.250278",
+    "expires_at": "2027-07-07T14:46:44.250278",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^/tmp/flask_restart\\.log\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-07T14:49:47.094225",
+    "expires_at": "2027-07-07T14:49:47.094225",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^/tmp/flask_restart\\.log\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-07T14:50:45.137168",
+    "expires_at": "2027-07-07T14:50:45.137168",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^/tmp/flask_restart\\.log\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-07T15:13:05.519228",
+    "expires_at": "2027-07-07T15:13:05.519228",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^/tmp/flask_restart\\.log\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-07T15:24:43.075609",
+    "expires_at": "2027-07-07T15:24:43.075609",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^/api/tasks/343/perf\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-07T15:33:33.741483",
+    "expires_at": "2027-07-07T15:33:33.741483",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^/api/tasks/343/subtasks\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-07T15:33:36.632399",
+    "expires_at": "2027-07-07T15:33:36.632399",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^/api/tasks/343/detail\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-07T15:33:39.441851",
+    "expires_at": "2027-07-07T15:33:39.441851",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^/tmp/flask_restart\\.log\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-07T15:38:43.516750",
+    "expires_at": "2027-07-07T15:38:43.516750",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^/tmp/flask_restart\\.log\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-07T15:39:43.551772",
+    "expires_at": "2027-07-07T15:39:43.551772",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^/tmp/flask_restart\\.log\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-07T15:41:21.724049",
+    "expires_at": "2027-07-07T15:41:21.724049",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^/\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-07T15:43:02.213992",
+    "expires_at": "2027-07-07T15:43:02.213992",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^D:/diskbench/storagetest/diskbench/src/main/webapp/WEB\\-INF/jsp/taskResultChart\\.jsp\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-07T16:14:32.539072",
+    "expires_at": "2027-07-07T16:14:32.539072",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^D:/diskbench/storagetest/diskbench/src/main/webapp/WEB\\-INF/jsp/results\\.jsp\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-07T16:14:47.352088",
+    "expires_at": "2027-07-07T16:14:47.352088",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^D:/diskbench/storagetest/diskbench/src/main/webapp/WEB\\-INF/jsp/taskResultChart\\.jsp\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-07T17:09:15.270291",
+    "expires_at": "2027-07-07T17:09:15.270291",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^D:/diskbench/storagetest/diskbench/src/main/webapp/WEB\\-INF/jsp/results\\.jsp\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-07T17:10:28.436276",
+    "expires_at": "2027-07-07T17:10:28.436276",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^D:/diskbench/storagetest/diskbench/src/main/webapp/WEB\\-INF/jsp/results\\.jsp\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-07T17:10:45.160987",
+    "expires_at": "2027-07-07T17:10:45.160987",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^D:/diskbench/storagetest/diskbench/src/main/webapp/WEB\\-INF/jsp/perfmonView\\.jsp\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-07T17:11:03.002867",
+    "expires_at": "2027-07-07T17:11:03.002867",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^D:/diskbench/storagetest/diskbench/src/main/java\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-07T17:11:24.155016",
+    "expires_at": "2027-07-07T17:11:24.155016",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^D:/diskbench/storagetest/diskbench/src/main/java/com/huawei/mms/console/controller/TaskResultController\\.java\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-07T17:11:45.191877",
+    "expires_at": "2027-07-07T17:11:45.191877",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^D:/diskbench/storagetest/diskbench/src/main/java/com/huawei/mms/influxdb/PerfmonDB\\.java\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-07T17:12:49.633902",
+    "expires_at": "2027-07-07T17:12:49.633902",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^D:/diskbench/storagetest/diskbench/src/main/webapp/WEB\\-INF/jsp/hostResults\\.jsp\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-07T17:13:11.352505",
+    "expires_at": "2027-07-07T17:13:11.352505",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^D:/diskbench/storagetest/diskbench/src/main/webapp/WEB\\-INF/jsp/\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-07T17:13:48.508870",
+    "expires_at": "2027-07-07T17:13:48.508870",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^D:/diskbench/storagetest/diskbench/src/main/webapp/WEB\\-INF/jsp/insightCounter\\.jsp\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-07T17:14:05.036882",
+    "expires_at": "2027-07-07T17:14:05.036882",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^D:/diskbench/storagetest/diskbench/src/main/webapp/WEB\\-INF/jsp/results\\.jsp\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-07T19:31:33.830656",
+    "expires_at": "2027-07-07T19:31:33.830656",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^D:/diskbench/storagetest/diskbench/src/main/webapp/WEB\\-INF/jsp/taskResultChart\\.jsp\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-07T19:31:59.298806",
+    "expires_at": "2027-07-07T19:31:59.298806",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^D:/diskbench/storagetest/diskbench/src/main/webapp/WEB\\-INF/jsp/hostResults\\.jsp\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-07T19:35:47.831969",
+    "expires_at": "2027-07-07T19:35:47.831969",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^D:/diskbench/storagetest/diskbench/src/main/java\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-07T19:38:41.360498",
+    "expires_at": "2027-07-07T19:38:41.360498",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^D:/diskbench/storagetest/diskbench/src/main/java\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-07T19:44:20.816887",
+    "expires_at": "2027-07-07T19:44:20.816887",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^D:/diskbench/storagetest/diskbench/src/main/java\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-07T19:44:46.208658",
+    "expires_at": "2027-07-07T19:44:46.208658",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^D:/diskbench/storagetest/diskbench/src/main/java/\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-07T19:45:39.844460",
+    "expires_at": "2027-07-07T19:45:39.844460",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^D:/diskbench/storagetest/diskbench/src/main/java/\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-07T19:46:39.566240",
+    "expires_at": "2027-07-07T19:46:39.566240",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^D:/diskbench/storagetest/diskbench/src/main/java/com/huawei/mms/console/controller/\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-07T19:55:54.321794",
+    "expires_at": "2027-07-07T19:55:54.321794",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^D:/diskbench/storagetest/diskbench/src/main/java/com/huawei/mms/console/tools/QueryChart\\.java\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-07T19:56:11.778831",
+    "expires_at": "2027-07-07T19:56:11.778831",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^D:/diskbench/storagetest/diskbench/src/main/java/com/huawei/mms/console/core/PerfmonQuery\\.java\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-07T19:57:03.411269",
+    "expires_at": "2027-07-07T19:57:03.411269",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^D:/diskbench/storagetest/diskbench/src/main/webapp/WEB\\-INF/jsp/perfmon\\.jsp\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-07T19:58:49.140153",
+    "expires_at": "2027-07-07T19:58:49.140153",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^D:/diskbench/storagetest/diskbench/src/main/java/com/huawei/mms/influxdb/SeriesTaskFactory\\.java\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-07T20:03:04.005726",
+    "expires_at": "2027-07-07T20:03:04.005726",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^D:/diskbench/storagetest/diskbench/src/main/java/com/huawei/mms/influxdb/task/AggSeriesQueryTask\\.java\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-07T20:22:36.922189",
+    "expires_at": "2027-07-07T20:22:36.922189",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^D:/diskbench/storagetest/diskbench/src/main/java/com/huawei/mms/influxdb/SeriesUtil\\.java\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-07T20:22:57.092315",
+    "expires_at": "2027-07-07T20:22:57.092315",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^D:/diskbench/storagetest/diskbench/src/main/java/com/huawei/mms/influxdb/SeriesUtil\\.java\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-07T20:23:16.797932",
+    "expires_at": "2027-07-07T20:23:16.797932",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^D:/diskbench/storagetest/diskbench/src/main/java/com/huawei/mms/influxdb/AggType\\.java\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-07T20:23:44.439564",
+    "expires_at": "2027-07-07T20:23:44.439564",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^D:/diskbench/storagetest/diskbench/src/main/java/\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-07T20:27:33.280027",
+    "expires_at": "2027-07-07T20:27:33.280027",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^D:/diskbench/storagetest/diskbench/src/main/java/com/huawei/mms/console/core/AggType\\.java\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-07T20:27:44.475682",
+    "expires_at": "2027-07-07T20:27:44.475682",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^D:/diskbench/storagetest/diskbench/src/main/webapp/WEB\\-INF/jsp/results\\.jsp\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-07T20:42:51.859466",
+    "expires_at": "2027-07-07T20:42:51.859466",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^D:/diskbench/storagetest/diskbench/src/main/webapp/WEB\\-INF/jsp/results\\.jsp\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-07T20:50:46.086797",
+    "expires_at": "2027-07-07T20:50:46.086797",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^D:/diskbench/storagetest/diskbench/src/main/webapp/WEB\\-INF/jsp/taskResultChart\\.jsp\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-07T20:53:29.274516",
+    "expires_at": "2027-07-07T20:53:29.274516",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^D:/diskbench/storagetest/diskbench/src/main/webapp/WEB\\-INF/jsp/hostResults\\.jsp\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-07T22:05:40.906797",
+    "expires_at": "2027-07-07T22:05:40.906797",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^D:/diskbench/storagetest/diskbench/src/main/webapp/WEB\\-INF/jsp/hostResults\\.jsp\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-07T22:05:54.838024",
+    "expires_at": "2027-07-07T22:05:54.838024",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^D:/diskbench/storagetest/diskbench/src/main/webapp/WEB\\-INF/jsp/hostResults\\.jsp\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-07T22:06:07.746868",
+    "expires_at": "2027-07-07T22:06:07.746868",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^D:/diskbench/storagetest/diskbench/src/main/webapp/WEB\\-INF/jsp/hostResults\\.jsp\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-07T22:06:20.577779",
+    "expires_at": "2027-07-07T22:06:20.577779",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^D:/diskbench/storagetest/diskbench/src/main/webapp/WEB\\-INF/jsp/hostResults\\.jsp\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-07T22:06:31.029077",
+    "expires_at": "2027-07-07T22:06:31.029077",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^/tmp/flask_restart\\.log\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-07T22:42:30.720203",
+    "expires_at": "2027-07-07T22:42:30.720203",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^/tmp/flask_restart2\\.log\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-07T22:43:24.215543",
+    "expires_at": "2027-07-07T22:43:24.215543",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^/tmp/flask_restart3\\.log\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-07T22:45:35.974826",
+    "expires_at": "2027-07-07T22:45:35.974826",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^\\\\\"PID:\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-07T22:46:11.841646",
+    "expires_at": "2027-07-07T22:46:11.841646",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^/tmp/flask_restart4\\.log\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-08T09:26:22.130347",
+    "expires_at": "2027-07-08T09:26:22.130347",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^/tmp/flask_final\\.log\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-08T09:31:28.655967",
+    "expires_at": "2027-07-08T09:31:28.655967",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^D:\\\\\\\\性能数据\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-08T09:40:09.774738",
+    "expires_at": "2027-07-08T09:40:09.774738",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^D:\\\\性能数据\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-08T09:40:12.899138",
+    "expires_at": "2027-07-08T09:40:12.899138",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^\\\\\\\\n\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-08T09:40:15.403380",
+    "expires_at": "2027-07-08T09:40:15.403380",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^D:/性能数据/\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-08T09:40:17.656331",
+    "expires_at": "2027-07-08T09:40:17.656331",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^/b\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-08T09:40:19.442867",
+    "expires_at": "2027-07-08T09:40:19.442867",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^D:\\\\性能数据\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-08T09:40:38.589484",
+    "expires_at": "2027-07-08T09:40:38.589484",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^D:\\\\性能数据\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-08T09:40:48.918960",
+    "expires_at": "2027-07-08T09:40:48.918960",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^C:\\\\Users\\\\d30036693\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-08T09:40:51.590684",
+    "expires_at": "2027-07-08T09:40:51.590684",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^C:\\\\Users\\\\d30036693\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-08T09:41:22.658693",
+    "expires_at": "2027-07-08T09:41:22.658693",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^D:\\\\性能数据\\\\单副本\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-08T09:41:30.189770",
+    "expires_at": "2027-07-08T09:41:30.189770",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^C:\\\\Users\\\\d30036693\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-08T09:41:48.655484",
+    "expires_at": "2027-07-08T09:41:48.655484",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^D:\\\\性能数据\\\\机型性能测试\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-08T09:41:50.757160",
+    "expires_at": "2027-07-08T09:41:50.757160",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^D:\\\\性能数据\\\\EC\\\\26\\.6\\.0\\\\920B\\+1823v100\\\\26\\.6\\.0B017\\+920B\\+ROCE\\.xlsx\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-08T09:41:53.839245",
+    "expires_at": "2027-07-08T09:41:53.839245",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^C:\\\\Users\\\\d30036693\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-08T09:42:10.827263",
+    "expires_at": "2027-07-08T09:42:10.827263",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^D:\\\\性能数据\\\\副本\\\\25\\.10\\.0\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-08T09:42:13.132536",
+    "expires_at": "2027-07-08T09:42:13.132536",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^/PID\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-08T09:49:28.241854",
+    "expires_at": "2027-07-08T09:49:28.241854",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^/F\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-08T09:49:30.885715",
+    "expires_at": "2027-07-08T09:49:30.885715",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^/\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-08T09:50:51.158418",
+    "expires_at": "2027-07-08T09:50:51.158418",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^\\\\\"None\\\\\"\\)\\}'\\)\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-08T09:51:33.735295",
+    "expires_at": "2027-07-08T09:51:33.735295",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^\\\\\"EC\\\\\"\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-08T09:54:47.293765",
+    "expires_at": "2027-07-08T09:54:47.293765",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^D:\\\\性能数据\\\\\\*\\*\\\\\\*\\.xlsx\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-08T10:05:43.080804",
+    "expires_at": "2027-07-08T10:05:43.080804",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^/d/性能数据/EC\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-08T10:10:32.304506",
+    "expires_at": "2027-07-08T10:10:32.304506",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^/d/性能数据/EC/26\\.6\\.0/920B\\+1823v100/osd_1_conf\\.cfg\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-08T10:10:54.302249",
+    "expires_at": "2027-07-08T10:10:54.302249",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^/d/性能数据/EC/26\\.6\\.0/920B\\+1823v100/dsware_agent_conf\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-08T10:11:11.252251",
+    "expires_at": "2027-07-08T10:11:11.252251",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^C:\\\\Users\\\\d30036693\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-08T10:13:26.029590",
+    "expires_at": "2027-07-08T10:13:26.029590",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^D:\\\\性能数据\\\\EC\\\\26\\.6\\.0\\\\920B\\+1823v100\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-08T10:13:28.672768",
+    "expires_at": "2027-07-08T10:13:28.672768",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^C:\\\\Users\\\\d30036693\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-08T10:13:49.911105",
+    "expires_at": "2027-07-08T10:13:49.911105",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^D:\\\\性能数据\\\\EC\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-08T10:13:59.992385",
+    "expires_at": "2027-07-08T10:13:59.992385",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^\\\\\\\\n✅\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-08T10:53:31.669956",
+    "expires_at": "2027-07-08T10:53:31.669956",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^\\\\\\\\nAPI\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-08T10:53:37.102945",
+    "expires_at": "2027-07-08T10:53:37.102945",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^/PID\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-08T11:06:04.455416",
+    "expires_at": "2027-07-08T11:06:04.455416",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^/F\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-08T11:06:09.242003",
+    "expires_at": "2027-07-08T11:06:09.242003",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^\\\\n\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-08T12:12:28.336778",
+    "expires_at": "2027-07-08T12:12:28.336778",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^/tmp/flask_restart\\.log\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-08T14:09:56.412368",
+    "expires_at": "2027-07-08T14:09:56.412368",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^D:\\\\性能数据\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-08T14:14:21.176944",
+    "expires_at": "2027-07-08T14:14:21.176944",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^C:\\\\Users\\\\d30036693\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-08T14:14:23.635104",
+    "expires_at": "2027-07-08T14:14:23.635104",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^2:\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-08T14:14:49.894058",
+    "expires_at": "2027-07-08T14:14:49.894058",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^0:\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-08T14:16:47.340164",
+    "expires_at": "2027-07-08T14:16:47.340164",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^0:\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-08T14:17:17.496525",
+    "expires_at": "2027-07-08T14:17:17.496525",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^/api/scenarios/216:',\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-08T17:38:33.051183",
+    "expires_at": "2027-07-08T17:38:33.051183",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^/tmp/flask_restart\\.log\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-08T17:39:30.726730",
+    "expires_at": "2027-07-08T17:39:30.726730",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^/tmp/flask_restart\\.log\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-08T17:45:52.219699",
+    "expires_at": "2027-07-08T17:45:52.219699",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^/tmp/flask_restart\\.log\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-08T17:49:53.284678",
+    "expires_at": "2027-07-08T17:49:53.284678",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^\\\\\"not\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-08T18:04:22.289741",
+    "expires_at": "2027-07-08T18:04:22.289741",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^/tmp/fio_platform/fio\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-08T18:04:25.297548",
+    "expires_at": "2027-07-08T18:04:25.297548",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^\\\\\"not\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-08T18:06:49.550898",
+    "expires_at": "2027-07-08T18:06:49.550898",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^/tmp/fio_platform/fio\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-08T18:06:54.031843",
+    "expires_at": "2027-07-08T18:06:54.031843",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^\\\\\"not\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-08T18:07:37.772801",
+    "expires_at": "2027-07-08T18:07:37.772801",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^/tmp/fio_platform/fio\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-08T18:07:40.553804",
+    "expires_at": "2027-07-08T18:07:40.553804",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^/tmp/flask_restart\\.log\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-08T18:10:37.180898",
+    "expires_at": "2027-07-08T18:10:37.180898",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^/tmp/flask_restart\\.log\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-08T18:45:42.061603",
+    "expires_at": "2027-07-08T18:45:42.061603",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^/tmp/flask_restart\\.log\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-09T09:37:28.751487",
+    "expires_at": "2027-07-09T09:37:28.751487",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^/tmp/flask_restart\\.log\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-09T09:45:32.262036",
+    "expires_at": "2027-07-09T09:45:32.262036",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^\\\\\"26\\.209%\\\\\"'\\)\\.fetchall\\(\\)\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-09T09:49:39.793515",
+    "expires_at": "2027-07-09T09:49:39.793515",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^/dec/\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-09T10:06:57.773525",
+    "expires_at": "2027-07-09T10:06:57.773525",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^/dec/sdb\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-09T10:07:01.321123",
+    "expires_at": "2027-07-09T10:07:01.321123",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^/tmp/flask_restart\\.log\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-09T10:17:33.227224",
+    "expires_at": "2027-07-09T10:17:33.227224",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^/dec/sdb\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-09T10:18:50.638721",
+    "expires_at": "2027-07-09T10:18:50.638721",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^/dec/sdb\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-09T10:20:21.478324",
+    "expires_at": "2027-07-09T10:20:21.478324",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^/tmp/flask_restart\\.log\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-09T10:22:00.360400",
+    "expires_at": "2027-07-09T10:22:00.360400",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^/dec/sdb\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-09T10:32:05.086892",
+    "expires_at": "2027-07-09T10:32:05.086892",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^/dec/\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-09T10:33:13.788449",
+    "expires_at": "2027-07-09T10:33:13.788449",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^/tmp/flask_restart\\.log\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-09T10:48:23.378471",
+    "expires_at": "2027-07-09T10:48:23.378471",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^/dec/sdb\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-09T10:48:49.110006",
+    "expires_at": "2027-07-09T10:48:49.110006",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^\\\\n\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-09T11:14:53.509692",
+    "expires_at": "2027-07-09T11:14:53.509692",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^/tmp/flask_restart\\.log\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-09T11:18:26.921346",
+    "expires_at": "2027-07-09T11:18:26.921346",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^/PID\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-09T11:46:22.580901",
+    "expires_at": "2027-07-09T11:46:22.580901",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^/F\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-09T11:46:25.102663",
+    "expires_at": "2027-07-09T11:46:25.102663",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^C:/Users/D30036\\~1/AppData/Local/Temp/relay_bg_88_ebivs_stdout\\.txt\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-09T11:49:48.376937",
+    "expires_at": "2027-07-09T11:49:48.376937",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^/\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-09T11:53:29.032607",
+    "expires_at": "2027-07-09T11:53:29.032607",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^0:\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-09T11:53:36.407171",
+    "expires_at": "2027-07-09T11:53:36.407171",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^/tmp/flask_restart\\.log\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-09T12:07:56.999475",
+    "expires_at": "2027-07-09T12:07:56.999475",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^/tmp/flask_restart\\.log\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-09T12:42:12.673208",
+    "expires_at": "2027-07-09T12:42:12.673208",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^/PID\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-09T12:56:14.046984",
+    "expires_at": "2027-07-09T12:56:14.046984",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^/F\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-09T12:59:53.689009",
+    "expires_at": "2027-07-09T12:59:53.689009",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^\\\\\"\\?\\\\\"\\)\\}'\\)\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-09T14:57:15.701414",
+    "expires_at": "2027-07-09T14:57:15.701414",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^/tmp/flask_restart\\.log\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-09T15:05:47.068573",
+    "expires_at": "2027-07-09T15:05:47.068573",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^/tmp/flask_restart\\.log\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-09T15:45:36.625435",
+    "expires_at": "2027-07-09T15:45:36.625435",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^/tmp/flask_restart\\.log\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-09T16:38:14.730515",
+    "expires_at": "2027-07-09T16:38:14.730515",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^/tmp/flask_restart\\.log\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-09T16:51:32.434850",
+    "expires_at": "2027-07-09T16:51:32.434850",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^\\\\\\\\nsub_tasks:\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-09T17:27:50.646719",
+    "expires_at": "2027-07-09T17:27:50.646719",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^/tmp/flask_restart\\.log\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-09T17:30:54.887348",
+    "expires_at": "2027-07-09T17:30:54.887348",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^/tmp/flask_restart\\.log\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-09T17:32:47.353403",
+    "expires_at": "2027-07-09T17:32:47.353403",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^\\\\\\\\nsub_tasks:\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-09T17:33:49.827106",
+    "expires_at": "2027-07-09T17:33:49.827106",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^\\\\\\\\nsub_tasks:\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-09T17:36:26.273754",
+    "expires_at": "2027-07-09T17:36:26.273754",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^\\\\\\\\nrecent\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-09T19:13:28.858301",
+    "expires_at": "2027-07-09T19:13:28.858301",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^/tmp/flask_restart\\.log\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-09T19:31:57.703167",
+    "expires_at": "2027-07-09T19:31:57.703167",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^/tmp/flask_restart\\.log\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-09T19:33:13.255830",
+    "expires_at": "2027-07-09T19:33:13.255830",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^/tmp/flask_restart\\.log\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-09T20:16:35.939158",
+    "expires_at": "2027-07-09T20:16:35.939158",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^/tmp/flask_restart\\.log\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-09T20:19:23.555054",
+    "expires_at": "2027-07-09T20:19:23.555054",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^/tmp/flask_restart\\.log\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-09T20:21:01.427851",
+    "expires_at": "2027-07-09T20:21:01.427851",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^/tmp/flask_restart\\.log\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-09T20:26:34.597186",
+    "expires_at": "2027-07-09T20:26:34.597186",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^/tmp/flask_restart\\.log\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-09T20:36:39.781766",
+    "expires_at": "2027-07-09T20:36:39.781766",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^\\\\\"\\{last\\[4\\]\\}\\\\\"'\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-09T20:39:55.981306",
+    "expires_at": "2027-07-09T20:39:55.981306",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^\\\\\"\\{last\\[6\\]\\}\\\\\"'\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-09T20:39:58.943875",
+    "expires_at": "2027-07-09T20:39:58.943875",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^\\\\\"\\{last\\[5\\]\\}\\\\\"'\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-09T20:40:02.006898",
+    "expires_at": "2027-07-09T20:40:02.006898",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^/tmp/flask_restart\\.log\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-09T20:43:13.020288",
+    "expires_at": "2027-07-09T20:43:13.020288",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^/tmp/flask_restart\\.log\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-09T20:44:24.109758",
+    "expires_at": "2027-07-09T20:44:24.109758",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^\\\\n\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-09T20:47:49.427770",
+    "expires_at": "2027-07-09T20:47:49.427770",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^/tmp/flask_restart\\.log\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-09T20:50:02.259917",
+    "expires_at": "2027-07-09T20:50:02.259917",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^/tmp/flask_restart\\.log\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-10T09:31:35.130319",
+    "expires_at": "2027-07-10T09:31:35.130319",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^/tmp/flask_restart\\.log\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-10T10:00:44.557899",
+    "expires_at": "2027-07-10T10:00:44.557899",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^/tmp/flask_restart\\.log\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-10T10:01:16.551477",
+    "expires_at": "2027-07-10T10:01:16.551477",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^/tmp/flask_restart\\.log\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-10T14:04:12.939941",
+    "expires_at": "2027-07-10T14:04:12.939941",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^/tasks/\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-10T14:12:01.610943",
+    "expires_at": "2027-07-10T14:12:01.610943",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^/tmp/flask_restart\\.log\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-10T14:14:18.972304",
+    "expires_at": "2027-07-10T14:14:18.972304",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^/api/tasks/368/scenarios（无\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-10T14:14:57.573925",
+    "expires_at": "2027-07-10T14:14:57.573925",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^0:\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-10T14:17:29.025225",
+    "expires_at": "2027-07-10T14:17:29.025225",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^0:\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-10T14:18:39.330027",
+    "expires_at": "2027-07-10T14:18:39.330027",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^\\\\\"\\\\\"\\\\\"从\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-10T14:31:41.255848",
+    "expires_at": "2027-07-10T14:31:41.255848",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^\\\\\"\\\\\"\\\\\"从\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-10T14:32:36.375600",
+    "expires_at": "2027-07-10T14:32:36.375600",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^/tmp/flask_restart\\.log\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-10T14:35:33.992894",
+    "expires_at": "2027-07-10T14:35:33.992894",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^0:\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-10T14:37:04.544413",
+    "expires_at": "2027-07-10T14:37:04.544413",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^0:\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-10T14:38:52.795986",
+    "expires_at": "2027-07-10T14:38:52.795986",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^/tmp/flask_restart\\.log\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-10T14:49:22.403798",
+    "expires_at": "2027-07-10T14:49:22.403798",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "code_modification",
+    "pattern": "D:\\\\sofot\\\\fio_perf_platform\\\\fio_perf_platform\\\\models\\\\task\\.py",
+    "scope": "project",
+    "approved_at": "2026-07-13T15:44:27.878222",
+    "expires_at": "2027-07-13T15:44:27.878222",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^\\\\n\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-13T15:52:10.682965",
+    "expires_at": "2027-07-13T15:52:10.682965",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^bytes\\\\\":>10\\}\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-13T16:04:58.292636",
+    "expires_at": "2027-07-13T16:04:58.292636",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^print\\(f'\\{\\\\\"Field\\\\\":<20\\}\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-13T16:06:50.161185",
+    "expires_at": "2027-07-13T16:06:50.161185",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^\\{\\\\\"Description\\\\\":>30\\}'\\)\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-13T16:07:16.947833",
+    "expires_at": "2027-07-13T16:07:16.947833",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^KB\\\\\":>10\\}\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-13T16:07:20.848663",
+    "expires_at": "2027-07-13T16:07:20.848663",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^/\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-13T16:07:22.471827",
+    "expires_at": "2027-07-13T16:07:22.471827",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^C:\\\\Users\\\\16KB\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-13T16:11:58.636622",
+    "expires_at": "2027-07-13T16:11:58.636622",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^C:\\\\Users\\\\1KB'\\)\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-13T16:29:49.532778",
+    "expires_at": "2027-07-13T16:29:49.532778",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^C:\\\\Users\\\\1248KB'\\)\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-13T16:29:53.866701",
+    "expires_at": "2027-07-13T16:29:53.866701",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^C:\\\\Users\\\\354KB\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-13T16:29:56.725664",
+    "expires_at": "2027-07-13T16:29:56.725664",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^C:\\\\Users\\\\\\{354\\-60\\-31\\-16\\-52:\\.0f\\}KB'\\)\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-13T16:29:59.554672",
+    "expires_at": "2027-07-13T16:29:59.554672",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^C:\\\\Users\\\\52KB\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-13T16:30:01.567823",
+    "expires_at": "2027-07-13T16:30:01.567823",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^C:\\\\Users\\\\5KB\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-13T16:30:04.521305",
+    "expires_at": "2027-07-13T16:30:04.521305",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^C:\\\\Users\\\\\\{\\(len\\(keys_json\\)\\*1331/1024\\):\\.0f\\}KB\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-13T16:30:06.535779",
+    "expires_at": "2027-07-13T16:30:06.535779",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^C:\\\\Users\\\\\\{1248\\-354\\-5\\-1:\\.0f\\}KB\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-13T16:30:08.348723",
+    "expires_at": "2027-07-13T16:30:08.348723",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^C:\\\\Users\\\\31KB\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-13T16:30:10.813608",
+    "expires_at": "2027-07-13T16:30:10.813608",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^/\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-14T00:17:51.883323",
+    "expires_at": "2027-07-14T00:17:51.883323",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^\\\\\"\\{r\\[\\\\\"devices\\\\\"\\]\\}\\\\\"'\\)\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-14T00:19:45.999213",
+    "expires_at": "2027-07-14T00:19:45.999213",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^C:\\\\Users\\\\2x\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-14T00:22:13.224715",
+    "expires_at": "2027-07-14T00:22:13.224715",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^C:\\\\Users\\\\3\\.4x\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-14T00:22:17.704931",
+    "expires_at": "2027-07-14T00:22:17.704931",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^1:\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-14T00:22:48.186850",
+    "expires_at": "2027-07-14T00:22:48.186850",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^/api/tasks/\\{id\\}/nodes\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-14T00:24:21.120815",
+    "expires_at": "2027-07-14T00:24:21.120815",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^\\\\\"test\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-14T00:27:04.851479",
+    "expires_at": "2027-07-14T00:27:04.851479",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^/PID\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-14T01:21:14.763231",
+    "expires_at": "2027-07-14T01:21:14.763231",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^C:\\\\Users\\\\hundreds\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-14T01:34:39.190174",
+    "expires_at": "2027-07-14T01:34:39.190174",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^/\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-14T01:34:54.966575",
+    "expires_at": "2027-07-14T01:34:54.966575",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^\\\\n\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-14T09:32:14.598467",
+    "expires_at": "2027-07-14T09:32:14.598467",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^\\\\\"not\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-23T14:22:12.590245",
+    "expires_at": "2027-07-23T14:22:12.590245",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^\\\\\"not\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-23T14:29:33.664105",
+    "expires_at": "2027-07-23T14:29:33.664105",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^/tmp/fio_platform/fio\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-23T14:29:36.422301",
+    "expires_at": "2027-07-23T14:29:36.422301",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^/etc/os\\-release\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-23T14:29:39.213836",
+    "expires_at": "2027-07-23T14:29:39.213836",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^\\\\\"not\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-23T14:30:10.224652",
+    "expires_at": "2027-07-23T14:30:10.224652",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^/tmp/fio_platform/fio\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-23T14:30:13.376017",
+    "expires_at": "2027-07-23T14:30:13.376017",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^/etc/os\\-release\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-23T14:30:16.240448",
+    "expires_at": "2027-07-23T14:30:16.240448",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^/\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-23T14:32:20.417062",
+    "expires_at": "2027-07-23T14:32:20.417062",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^/media/\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-23T14:32:53.665584",
+    "expires_at": "2027-07-23T14:32:53.665584",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^/mnt/\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-23T14:34:18.447312",
+    "expires_at": "2027-07-23T14:34:18.447312",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^\\\\\"MISSING\\\\\"\\}\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-24T10:49:11.588900",
+    "expires_at": "2027-07-24T10:49:11.588901",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^D:/性能数据/\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-24T11:02:01.960171",
+    "expires_at": "2027-07-24T11:02:01.960172",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^\\\\\"MISSING\\\\\"\\}'\\)\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-24T11:04:00.255661",
+    "expires_at": "2027-07-24T11:04:00.255662",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^\\\\\"env_info\\\\\"'\\)\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-24T11:06:55.601202",
+    "expires_at": "2027-07-24T11:06:55.601204",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^\\\\`\\{col\\}\\\\`\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-24T11:07:39.696736",
+    "expires_at": "2027-07-24T11:07:39.696737",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^\\\\\"存储池\\\\\"\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-24T11:56:04.875661",
+    "expires_at": "2027-07-24T11:56:04.875663",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^\\\\\"NULL\\\\\"\\}:\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-24T11:56:08.542720",
+    "expires_at": "2027-07-24T11:56:08.542722",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^\\\\\"单节点\\\\\"\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-24T11:56:12.551288",
+    "expires_at": "2027-07-24T11:56:12.551290",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^\\\\\"pipeline%\\\\\"'\\)\\.fetchall\\(\\)\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-24T16:06:32.771321",
+    "expires_at": "2027-07-24T16:06:32.771323",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^\\\\n\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-24T16:09:18.628240",
+    "expires_at": "2027-07-24T16:09:18.628243",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^/\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-24T16:11:53.425980",
+    "expires_at": "2027-07-24T16:11:53.425981",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^/tmp/custom_script_189/script\\.sh\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-25T10:44:59.638094",
+    "expires_at": "2027-07-25T10:44:59.638096",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^/tmp/custom_script_195/exit_code\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-25T16:25:28.765205",
+    "expires_at": "2027-07-25T16:25:28.765207",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  },
+  {
+    "operation_type": "shell_command",
+    "pattern": "^/tmp/custom_script_195/exit_code\\s+.*",
+    "scope": "project",
+    "approved_at": "2026-07-25T16:25:58.591979",
+    "expires_at": "2027-07-25T16:25:58.591980",
+    "project_path": "D:\\sofot\\fio_perf_platform\\fio_perf_platform",
+    "user_choice": "project"
+  }
+]
