@@ -1,0 +1,91 @@
+# -*- coding: utf-8 -*-
+"""
+全局配置文件
+"""
+import os
+
+# 基础路径
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+DATA_DIR = os.path.join(BASE_DIR, 'data')
+ARCHIVES_DIR = os.path.join(DATA_DIR, 'archives')
+KEYS_DIR = os.path.join(DATA_DIR, 'keys')
+SCRIPTS_DIR = os.path.join(DATA_DIR, 'custom_scripts')
+SCRIPT_LOGS_DIR = os.path.join(DATA_DIR, 'script_logs')
+TASK_LOGS_DIR = os.path.join(DATA_DIR, 'task_logs')
+
+# 任务执行引擎配置
+TASK_POLL_INTERVAL = int(os.environ.get('FIO_POLL_INTERVAL', '10'))
+TASK_TIMEOUT_MARGIN = int(os.environ.get('FIO_TIMEOUT_MARGIN', '120'))
+
+REMOTE_LOG_RETENTION_DAYS = max(1, min(90, int(os.environ.get('FIO_LOG_RETENTION_DAYS', '7'))))
+
+# 基线对比阈值
+COMPARE_WARN_IOPS_PCT = 5
+COMPARE_FAIL_IOPS_PCT = 10
+COMPARE_WARN_LAT_PCT = 10
+COMPARE_FAIL_LAT_PCT = 20
+COMPARE_WARN_P99_PCT = 15
+COMPARE_FAIL_P99_PCT = 30
+
+# 确保目录存在
+os.makedirs(DATA_DIR, exist_ok=True)
+os.makedirs(ARCHIVES_DIR, exist_ok=True)
+os.makedirs(KEYS_DIR, exist_ok=True)
+os.makedirs(SCRIPTS_DIR, exist_ok=True)
+os.makedirs(SCRIPT_LOGS_DIR, exist_ok=True)
+os.makedirs(TASK_LOGS_DIR, exist_ok=True)
+
+# MySQL 配置
+MYSQL_HOST = os.environ.get('MYSQL_HOST', '127.0.0.1')
+MYSQL_PORT = int(os.environ.get('MYSQL_PORT', 3306))
+MYSQL_USER = os.environ.get('MYSQL_USER', 'root')
+MYSQL_PASSWORD = os.environ.get('MYSQL_PASSWORD', '123456')
+MYSQL_DATABASE = os.environ.get('MYSQL_DATABASE', 'fio_perf')
+MYSQL_CHARSET = 'utf8mb4'
+
+# ClickHouse 配置
+CLICKHOUSE_HOST = os.environ.get('CLICKHOUSE_HOST', '26.165.81.150')
+CLICKHOUSE_PORT = int(os.environ.get('CLICKHOUSE_PORT', '9000'))
+CLICKHOUSE_HTTP_PORT = int(os.environ.get('CLICKHOUSE_HTTP_PORT', '8123'))
+CLICKHOUSE_USER = os.environ.get('CLICKHOUSE_USER', 'wch')
+CLICKHOUSE_PASSWORD = os.environ.get('CLICKHOUSE_PASSWORD', 'Block@123')
+CLICKHOUSE_DATABASE = os.environ.get('CLICKHOUSE_DATABASE', 'data_lake')
+
+# ClickHouse 跳板机配置
+CLICKHOUSE_JUMP_HOST = os.environ.get('CLICKHOUSE_JUMP_HOST', '100.93.54.238')
+CLICKHOUSE_JUMP_USER = os.environ.get('CLICKHOUSE_JUMP_USER', 'root')
+CLICKHOUSE_JUMP_PASSWORD = os.environ.get('CLICKHOUSE_JUMP_PASSWORD', 'Y[WgUbL1Zr5iEE9i')
+CLICKHOUSE_LOCAL_PORT = int(os.environ.get('CLICKHOUSE_LOCAL_PORT', '18123'))
+
+# 存储后端选择（数据湖后端）
+STORAGE_BACKEND = os.environ.get('STORAGE_BACKEND', 'mysql')
+
+# Flask 配置
+class Config:
+    SECRET_KEY = os.environ.get('SECRET_KEY', 'fio-perf-platform-secret-key-2026')
+    ARCHIVES_DIR = ARCHIVES_DIR
+    DATA_DIR = DATA_DIR
+    KEYS_DIR = KEYS_DIR
+    SCRIPTS_DIR = SCRIPTS_DIR
+    SCRIPT_LOGS_DIR = SCRIPT_LOGS_DIR
+    TASK_LOGS_DIR = TASK_LOGS_DIR
+    # MySQL 配置
+    MYSQL_HOST = MYSQL_HOST
+    MYSQL_PORT = MYSQL_PORT
+    MYSQL_USER = MYSQL_USER
+    MYSQL_PASSWORD = MYSQL_PASSWORD
+    MYSQL_DATABASE = MYSQL_DATABASE
+    MYSQL_CHARSET = MYSQL_CHARSET
+    # ClickHouse 配置引用
+    CLICKHOUSE_HOST = CLICKHOUSE_HOST
+    CLICKHOUSE_PORT = CLICKHOUSE_PORT
+    CLICKHOUSE_HTTP_PORT = CLICKHOUSE_HTTP_PORT
+    CLICKHOUSE_USER = CLICKHOUSE_USER
+    CLICKHOUSE_PASSWORD = CLICKHOUSE_PASSWORD
+    CLICKHOUSE_DATABASE = CLICKHOUSE_DATABASE
+    CLICKHOUSE_JUMP_HOST = CLICKHOUSE_JUMP_HOST
+    CLICKHOUSE_JUMP_USER = CLICKHOUSE_JUMP_USER
+    CLICKHOUSE_JUMP_PASSWORD = CLICKHOUSE_JUMP_PASSWORD
+    CLICKHOUSE_LOCAL_PORT = CLICKHOUSE_LOCAL_PORT
+    STORAGE_BACKEND = STORAGE_BACKEND
+    REMOTE_LOG_RETENTION_DAYS = REMOTE_LOG_RETENTION_DAYS

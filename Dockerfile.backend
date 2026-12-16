@@ -1,0 +1,19 @@
+FROM python:3.13-slim
+
+WORKDIR /app
+
+# Install pip wheels (offline - no internet needed)
+COPY data/pip-wheels/ /app/pip-wheels/
+COPY requirements-docker.txt /app/
+RUN pip install --no-index --find-links=/app/pip-wheels -r requirements-docker.txt
+
+# Copy application code
+COPY . /app/
+
+# Create data directories
+RUN mkdir -p /app/data/archives /app/data/keys /app/data/custom_scripts \
+    /app/data/script_logs /app/data/task_logs
+
+EXPOSE 5000
+
+CMD ["python", "run_docker.py"]

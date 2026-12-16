@@ -1,0 +1,17 @@
+.git
+.venv
+__pycache__
+*.pyc
+*.pyo
+node_modules
+tests
+.ai
+data/jenkins-plugins
+data/rpms
+data/docker-images
+# data/pip-wheels is NEEDED by Dockerfile.backend
+*.md
+.gitignore
+relay.toml
+.codespec
+.claude

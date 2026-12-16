@@ -1,0 +1,15 @@
+{
+  "platform_url": "http://127.0.0.1:5000",
+  "node_ip": "YOUR_NODE_IP",
+  "node_port": 22,
+  "node_username": "your_username",
+  "node_password": "your_password",
+  "node_auth_type": "password",
+  "need_ssh2nano": false,
+  "node_root_method": "none",
+  "node_root_password": "",
+  "device": "/dev/sdb",
+  "device2": "/dev/sdc",
+  "runtime": 10,
+  "scenario_name": "4k_randrw_qd1"
+}

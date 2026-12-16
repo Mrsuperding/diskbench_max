@@ -1,0 +1,1614 @@
+# -*- coding: utf-8 -*-
+"""
+数据库初始化脚本
+"""
+import sqlite3
+import os
+from config import DB_PATH
+from models.database import get_db_connection
+
+
+def init_database():
+    """初始化数据库表结构"""
+    conn = get_db_connection()
+    cursor = conn.cursor()
+
+    # 节点表：VBS 主机信息（扩展支持多种 SSH 认证和切 root 方式）
+    cursor.execute('''
+        CREATE TABLE IF NOT EXISTS nodes (
+            id              INTEGER PRIMARY KEY AUTOINCREMENT,
+            name            TEXT NOT NULL,
+            host            TEXT NOT NULL,
+            port            INTEGER DEFAULT 22,
+
+            -- SSH 认证
+            auth_type       TEXT DEFAULT 'password',
+            username        TEXT NOT NULL,
+            password        TEXT DEFAULT '',
+            key_file_path   TEXT DEFAULT '',
+            key_passphrase  TEXT DEFAULT '',
+
+            -- ssh2nano
+            need_ssh2nano   INTEGER DEFAULT 0,
+
+            -- 切 root 方式
+            root_method     TEXT DEFAULT 'none',
+            root_password   TEXT DEFAULT '',
+
+            status          TEXT DEFAULT 'unknown',
+            created_at      TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )
+    ''')
+
+    # 测试场景表：FIO 参数模板
+    cursor.execute('''
+        CREATE TABLE IF NOT EXISTS scenarios (
+            id          INTEGER PRIMARY KEY AUTOINCREMENT,
+            name        TEXT NOT NULL UNIQUE,
+            description TEXT,
+            bs          TEXT NOT NULL,
+            rw          TEXT NOT NULL,
+            iodepth     INTEGER NOT NULL,
+            numjobs     INTEGER DEFAULT 1,
+            runtime     INTEGER DEFAULT 60,
+            extra_opts  TEXT DEFAULT '',
+            test_model  TEXT NOT NULL,
+            created_at  TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )
+    ''')
+
+    # 测试任务表
+    cursor.execute('''
+        CREATE TABLE IF NOT EXISTS tasks (
+            id              INTEGER PRIMARY KEY AUTOINCREMENT,
+            name            TEXT NOT NULL,
+            scenario_id     INTEGER NOT NULL,
+            status          TEXT DEFAULT 'pending',
+            error_msg       TEXT,
+            total_iops      REAL,
+            total_bw        REAL,
+            avg_lat         REAL,
+            avg_lat_99      REAL,
+            avg_lat_999     REAL,
+            avg_lat_9999    REAL,
+            avg_lat_max     REAL,
+            progress_log    TEXT DEFAULT '',
+            started_at      TIMESTAMP,
+            finished_at     TIMESTAMP,
+            created_at      TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY (scenario_id) REFERENCES scenarios(id)
+        )
+    ''')
+
+    # 任务-节点关联表
+    cursor.execute('''
+        CREATE TABLE IF NOT EXISTS task_nodes (
+            id          INTEGER PRIMARY KEY AUTOINCREMENT,
+            task_id     INTEGER NOT NULL,
+            node_id     INTEGER NOT NULL,
+            devices     TEXT NOT NULL,
+            FOREIGN KEY (task_id) REFERENCES tasks(id),
+            FOREIGN KEY (node_id) REFERENCES nodes(id)
+        )
+    ''')
+
+    # 测试结果表
+    cursor.execute('''
+        CREATE TABLE IF NOT EXISTS results (
+            id          INTEGER PRIMARY KEY AUTOINCREMENT,
+            task_id     INTEGER NOT NULL,
+            node_id     INTEGER NOT NULL,
+            device      TEXT NOT NULL,
+            iops        REAL,
+            bw          REAL,
+            lat_avg     REAL,
+            lat_99      REAL,
+            lat_999     REAL,
+            lat_9999    REAL,
+            lat_max     REAL,
+            fio_json    TEXT,
+            FOREIGN KEY (task_id) REFERENCES tasks(id),
+            FOREIGN KEY (node_id) REFERENCES nodes(id)
+        )
+    ''')
+
+    # 基线表
+    cursor.execute('''
+        CREATE TABLE IF NOT EXISTS baselines (
+            id          INTEGER PRIMARY KEY AUTOINCREMENT,
+            scenario_id INTEGER NOT NULL,
+            task_id     INTEGER NOT NULL,
+            description TEXT,
+            is_active   INTEGER DEFAULT 1,
+            created_at  TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY (scenario_id) REFERENCES scenarios(id),
+            FOREIGN KEY (task_id) REFERENCES tasks(id)
+        )
+    ''')
+
+    # 环境快照表
+    cursor.execute('''
+        CREATE TABLE IF NOT EXISTS environments (
+            id          INTEGER PRIMARY KEY AUTOINCREMENT,
+            task_id     INTEGER NOT NULL UNIQUE,
+            version     TEXT,
+            cluster_info TEXT,
+            pool_config TEXT,
+            notes       TEXT,
+            FOREIGN KEY (task_id) REFERENCES tasks(id)
+        )
+    ''')
+
+    # 秒级延迟数据表
+    cursor.execute('''
+        CREATE TABLE IF NOT EXISTS latency_samples (
+            id          INTEGER PRIMARY KEY AUTOINCREMENT,
+            task_id     INTEGER NOT NULL,
+            node_id     INTEGER NOT NULL,
+            second      INTEGER NOT NULL,
+            timestamp   TEXT DEFAULT '',
+            lat_avg     REAL,
+            lat_p99     REAL,
+            lat_p999    REAL,
+            lat_p9999   REAL,
+            lat_max     REAL,
+            iops        REAL,
+            bw          REAL,
+            sub_task_id INTEGER DEFAULT 0,
+            FOREIGN KEY (task_id) REFERENCES tasks(id)
+        )
+    ''')
+
+    # 子任务表（支持多场景串行/并行执行）
+    cursor.execute('''
+        CREATE TABLE IF NOT EXISTS sub_tasks (
+            id              INTEGER PRIMARY KEY AUTOINCREMENT,
+            task_id         INTEGER NOT NULL,
+            scenario_id     INTEGER NOT NULL,
+            node_id         INTEGER NOT NULL,
+            device          TEXT NOT NULL,
+            exec_order      INTEGER DEFAULT 0,
+            runtime         INTEGER DEFAULT 0,
+            effective_runtime INTEGER,
+            status          TEXT DEFAULT 'pending',
+            iops            REAL,
+            bw              REAL,
+            lat_avg         REAL,
+            lat_99          REAL,
+            lat_999         REAL,
+            lat_9999        REAL,
+            lat_max         REAL,
+            fio_output      TEXT DEFAULT '',
+            started_at      TIMESTAMP,
+            finished_at     TIMESTAMP,
+            FOREIGN KEY (task_id) REFERENCES tasks(id),
+            FOREIGN KEY (scenario_id) REFERENCES scenarios(id),
+            FOREIGN KEY (node_id) REFERENCES nodes(id)
+        )
+    ''')
+
+    # 任务模板表
+    cursor.execute('''
+        CREATE TABLE IF NOT EXISTS task_templates (
+            id          INTEGER PRIMARY KEY AUTOINCREMENT,
+            name        TEXT NOT NULL UNIQUE,
+            description TEXT DEFAULT '',
+            config_json TEXT NOT NULL,
+            created_at  TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            updated_at  TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )
+    ''')
+
+    # ---------- 性能基线数据表 ----------
+    cursor.execute('''
+        CREATE TABLE IF NOT EXISTS baseline_categories (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            name TEXT NOT NULL UNIQUE,
+            display_name TEXT,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )
+    ''')
+
+    cursor.execute('''
+        CREATE TABLE IF NOT EXISTS baseline_versions (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            category_id INTEGER NOT NULL,
+            version TEXT NOT NULL,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY (category_id) REFERENCES baseline_categories(id),
+            UNIQUE(category_id, version)
+        )
+    ''')
+
+    cursor.execute('''
+        CREATE TABLE IF NOT EXISTS baseline_environments (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            version_id INTEGER NOT NULL,
+            env_name TEXT NOT NULL,
+            source_file TEXT,
+            env_info TEXT,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY (version_id) REFERENCES baseline_versions(id),
+            UNIQUE(version_id, env_name)
+        )
+    ''')
+
+    cursor.execute('''
+        CREATE TABLE IF NOT EXISTS baseline_perf_data (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            env_id INTEGER NOT NULL,
+            sheet_name TEXT,
+            test_case TEXT NOT NULL,
+            iops REAL,
+            bw_mbs REAL,
+            lat_ms REAL,
+            lat_90_ms REAL,
+            lat_99_ms REAL,
+            lat_max_ms REAL,
+            iodepth INTEGER,
+            stability REAL,
+            jitter_rate REAL,
+            lat_stddev_ms REAL,
+            extra_data TEXT,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY (env_id) REFERENCES baseline_environments(id)
+        )
+    ''')
+
+    cursor.execute('CREATE INDEX IF NOT EXISTS idx_baseline_perf_env ON baseline_perf_data(env_id)')
+    cursor.execute('CREATE INDEX IF NOT EXISTS idx_baseline_perf_test ON baseline_perf_data(test_case)')
+    cursor.execute('CREATE INDEX IF NOT EXISTS idx_baseline_env_version ON baseline_environments(version_id)')
+    cursor.execute('CREATE INDEX IF NOT EXISTS idx_baseline_ver_cat ON baseline_versions(category_id)')
+
+    # 对已有数据库执行增量迁移
+    migrate_db()
+
+    conn.commit()
+    conn.close()
+    print(f"数据库初始化完成: {DB_PATH}")
+
+
+def migrate_db():
+    """对已有数据库执行增量迁移（ALTER TABLE）"""
+    conn = get_db_connection()
+    cursor = conn.cursor()
+
+    # ---------- nodes 表新增列 ----------
+    nodes_columns = [
+        ('auth_type',      "TEXT DEFAULT 'password'"),
+        ('key_file_path',  "TEXT DEFAULT ''"),
+        ('key_passphrase', "TEXT DEFAULT ''"),
+        ('need_ssh2nano',  "INTEGER DEFAULT 0"),
+        ('root_method',    "TEXT DEFAULT 'none'"),
+        ('root_password',  "TEXT DEFAULT ''"),
+        ('jump_host_id',   "INTEGER REFERENCES jump_hosts(id)"),
+    ]
+    cursor.execute("PRAGMA table_info(nodes)")
+    existing_cols = {row[1] for row in cursor.fetchall()}
+    for col_name, col_def in nodes_columns:
+        if col_name not in existing_cols:
+            try:
+                cursor.execute(f'ALTER TABLE nodes ADD COLUMN {col_name} {col_def}')
+                print(f'迁移: nodes 表新增列 {col_name}')
+            except Exception:
+                pass  # 列已存在或其他原因
+
+    # ---------- tasks 表新增列 ----------
+    tasks_columns = [
+        ('progress_log', "TEXT DEFAULT ''"),
+        ('avg_lat_999', "REAL"),
+        ('avg_lat_9999', "REAL"),
+        ('avg_lat_max', "REAL"),
+    ]
+    cursor.execute("PRAGMA table_info(tasks)")
+    existing_cols = {row[1] for row in cursor.fetchall()}
+    # 如果表完全不存在（没有任何列），先创建基础表
+    if len(existing_cols) == 0:
+        print('迁移: tasks 表不存在，创建新表')
+        cursor.execute('''CREATE TABLE tasks (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            name TEXT NOT NULL,
+            scenario_id INTEGER REFERENCES scenarios(id),
+            status TEXT DEFAULT 'pending',
+            progress_log TEXT DEFAULT '',
+            total_iops REAL,
+            total_bw REAL,
+            avg_lat REAL,
+            avg_lat_99 REAL,
+            avg_lat_999 REAL,
+            avg_lat_9999 REAL,
+            avg_lat_max REAL,
+            error_msg TEXT,
+            started_at TEXT,
+            finished_at TEXT,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )''')
+    else:
+        for col_name, col_def in tasks_columns:
+            if col_name not in existing_cols:
+                cursor.execute(f'ALTER TABLE tasks ADD COLUMN {col_name} {col_def}')
+                print(f'迁移: tasks 表新增列 {col_name}')
+
+    # ---------- sub_tasks 表新增列 ----------
+    sub_tasks_columns = [
+        ('lat_999', "REAL"),
+        ('lat_9999', "REAL"),
+        ('lat_max', "REAL"),
+        ('runtime', "INTEGER DEFAULT 0"),
+        ('fio_exit_code', "INTEGER DEFAULT -1"),
+        # 矩阵场景：子任务级别的 FIO 参数
+        ('fio_bs', "TEXT DEFAULT ''"),
+        ('fio_rw', "TEXT DEFAULT ''"),
+        ('fio_iodepth', "INTEGER DEFAULT 0"),
+        ('effective_runtime', "INTEGER"),
+        # P0 lat_avg 修复：数据质量字段
+        ('data_quality_status', "TEXT DEFAULT 'not_checked'"),
+        ('data_quality_msg', "TEXT"),
+        ('parser_version', "TEXT"),
+        ('error_msg', "TEXT"),
+    ]
+    cursor.execute("PRAGMA table_info(sub_tasks)")
+    existing_cols = {row[1] for row in cursor.fetchall()}
+    # 如果表完全不存在，先创建基础表
+    if len(existing_cols) == 0:
+        print('迁移: sub_tasks 表不存在，创建新表')
+        cursor.execute('''CREATE TABLE sub_tasks (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            task_id INTEGER REFERENCES tasks(id),
+            scenario_id INTEGER REFERENCES scenarios(id),
+            node_id INTEGER REFERENCES nodes(id),
+            device TEXT NOT NULL,
+            status TEXT DEFAULT 'pending',
+            exec_order INTEGER DEFAULT 0,
+            runtime INTEGER DEFAULT 0,
+            fio_exit_code INTEGER DEFAULT -1,
+            iops REAL,
+            bw REAL,
+            lat_avg REAL,
+            lat_99 REAL,
+            lat_999 REAL,
+            lat_9999 REAL,
+            lat_max REAL,
+            fio_version TEXT,
+            fio_output TEXT,
+            started_at TEXT,
+            finished_at TEXT,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            fio_bs TEXT DEFAULT '',
+            fio_rw TEXT DEFAULT '',
+            fio_iodepth INTEGER DEFAULT 0,
+            effective_runtime INTEGER,
+            data_quality_status TEXT DEFAULT 'not_checked',
+            data_quality_msg TEXT,
+            parser_version TEXT,
+            host TEXT,
+            username TEXT,
+            password TEXT,
+            port INTEGER DEFAULT 22,
+            auth_type TEXT DEFAULT 'password',
+            key_file_path TEXT DEFAULT '',
+            key_passphrase TEXT DEFAULT '',
+            need_ssh2nano INTEGER DEFAULT 0,
+            root_method TEXT DEFAULT 'none',
+            root_password TEXT DEFAULT '',
+            jump_host_id INTEGER,
+            scenario_name TEXT,
+            node_name TEXT,
+            bs TEXT DEFAULT '4k',
+            rw TEXT DEFAULT 'read',
+            iodepth INTEGER DEFAULT 1,
+            numjobs INTEGER DEFAULT 1,
+            start_delay INTEGER DEFAULT 0,
+            precondition INTEGER DEFAULT 0,
+            precondition_bs TEXT DEFAULT '1M',
+            precondition_passes INTEGER DEFAULT 1,
+            warmup_rounds INTEGER DEFAULT 0,
+            remote_debug_dir TEXT,
+            quality_status TEXT DEFAULT 'not_checked',
+            quality_msg TEXT,
+            error_msg TEXT,
+            FOREIGN KEY(task_id) REFERENCES tasks(id),
+            FOREIGN KEY(scenario_id) REFERENCES scenarios(id),
+            FOREIGN KEY(node_id) REFERENCES nodes(id)
+        )''')
+    else:
+        for col_name, col_def in sub_tasks_columns:
+            if col_name not in existing_cols:
+                cursor.execute(f'ALTER TABLE sub_tasks ADD COLUMN {col_name} {col_def}')
+                print(f'迁移: sub_tasks 表新增列 {col_name}')
+
+    # ---------- scenarios 表新增列 ----------
+    scenarios_columns = [
+        ('rwmixread', "INTEGER DEFAULT 70"),
+        # T1: 预写满盘 + 预热
+        ('precondition', "INTEGER DEFAULT 0"),        # 0=关闭, 1=顺序写满, 2=随机写满
+        ('precondition_bs', "TEXT DEFAULT '1M'"),     # 预写块大小
+        ('precondition_passes', "INTEGER DEFAULT 1"), # 预写轮数
+        ('warmup_rounds', "INTEGER DEFAULT 0"),       # 预热轮数
+        ('think_time', "INTEGER DEFAULT 0"),          # 指标间思考时间（秒），0=不等待
+    ]
+    cursor.execute("PRAGMA table_info(scenarios)")
+    existing_cols = {row[1] for row in cursor.fetchall()}
+    if len(existing_cols) == 0:
+        print('迁移: scenarios 表不存在，创建新表')
+        cursor.execute('''CREATE TABLE scenarios (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            name TEXT NOT NULL,
+            description TEXT,
+            bs TEXT DEFAULT '4k',
+            rw TEXT DEFAULT 'read',
+            iodepth INTEGER DEFAULT 1,
+            numjobs INTEGER DEFAULT 1,
+            runtime INTEGER DEFAULT 60,
+            extra_opts TEXT DEFAULT '',
+            test_model TEXT DEFAULT 'single_vol',
+            rwmixread INTEGER DEFAULT 70,
+            precondition INTEGER DEFAULT 0,
+            precondition_bs TEXT DEFAULT '1M',
+            precondition_passes INTEGER DEFAULT 1,
+            warmup_rounds INTEGER DEFAULT 0,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )''')
+    else:
+        for col_name, col_def in scenarios_columns:
+            if col_name not in existing_cols:
+                cursor.execute(f'ALTER TABLE scenarios ADD COLUMN {col_name} {col_def}')
+                print(f'迁移: scenarios 表新增列 {col_name}')
+
+    # ---------- latency_samples 表新增列（FIO v3 支持）----------
+    latency_samples_columns = [
+        ('iops_read', "REAL"),
+        ('iops_write', "REAL"),
+        ('bw_read', "REAL"),
+        ('bw_write', "REAL"),
+        ('read_lat', "REAL"),
+        ('write_lat', "REAL"),
+    ]
+    cursor.execute("PRAGMA table_info(latency_samples)")
+    existing_cols = {row[1] for row in cursor.fetchall()}
+    if len(existing_cols) == 0:
+        print('迁移: latency_samples 表不存在，创建新表')
+        cursor.execute('''CREATE TABLE latency_samples (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            task_id INTEGER REFERENCES tasks(id),
+            sub_task_id INTEGER REFERENCES sub_tasks(id),
+            node_id INTEGER REFERENCES nodes(id),
+            second INTEGER NOT NULL,
+            timestamp TEXT NOT NULL,
+            lat_avg REAL,
+            lat_p99 REAL,
+            lat_p999 REAL,
+            lat_p9999 REAL,
+            lat_max REAL,
+            iops REAL,
+            bw REAL,
+            iops_read REAL,
+            iops_write REAL,
+            bw_read REAL,
+            bw_write REAL,
+            read_lat REAL,
+            write_lat REAL
+        )''')
+    else:
+        for col_name, col_def in latency_samples_columns:
+            if col_name not in existing_cols:
+                cursor.execute(f'ALTER TABLE latency_samples ADD COLUMN {col_name} {col_def}')
+                print(f'迁移: latency_samples 表新增列 {col_name}')
+
+    # ---------- sub_tasks 表新增列（FIO v3 支持）----------
+    sub_tasks_v3_columns = [
+        ('iops_read', "REAL"),
+        ('iops_write', "REAL"),
+        ('bw_read', "REAL"),
+        ('bw_write', "REAL"),
+        ('read_lat', "REAL"),
+        ('write_lat', "REAL"),
+        ('fio_version', "TEXT"),
+        ('fio_path', "TEXT"),
+        ('remote_cleanup', "INTEGER DEFAULT 0"),
+    ]
+    cursor.execute("PRAGMA table_info(sub_tasks)")
+    existing_cols = {row[1] for row in cursor.fetchall()}
+    for col_name, col_def in sub_tasks_v3_columns:
+        if col_name not in existing_cols:
+            cursor.execute(f'ALTER TABLE sub_tasks ADD COLUMN {col_name} {col_def}')
+            print(f'迁移: sub_tasks 表新增列 {col_name}')
+
+    # ---------- results 表新增列 ----------
+    results_columns = [
+        ('lat_999', "REAL"),
+        ('lat_9999', "REAL"),
+        ('sub_task_id', "INTEGER REFERENCES sub_tasks(id)"),
+    ]
+    cursor.execute("PRAGMA table_info(results)")
+    existing_cols = {row[1] for row in cursor.fetchall()}
+    if len(existing_cols) == 0:
+        print('迁移: results 表不存在，创建新表')
+        cursor.execute('''CREATE TABLE results (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            task_id INTEGER REFERENCES tasks(id),
+            node_id INTEGER REFERENCES nodes(id),
+            device TEXT NOT NULL,
+            iops REAL,
+            bw REAL,
+            lat_avg REAL,
+            lat_99 REAL,
+            lat_999 REAL,
+            lat_9999 REAL,
+            lat_max REAL,
+            fio_json TEXT,
+            sub_task_id INTEGER REFERENCES sub_tasks(id),
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )''')
+    else:
+        for col_name, col_def in results_columns:
+            if col_name not in existing_cols:
+                cursor.execute(f'ALTER TABLE results ADD COLUMN {col_name} {col_def}')
+                print(f'迁移: results 表新增列 {col_name}')
+
+    # ---------- iostat 监控数据表 ----------
+    cursor.execute('''
+        CREATE TABLE IF NOT EXISTS iostat_samples (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            task_id INTEGER NOT NULL,
+            sub_task_id INTEGER,
+            device TEXT NOT NULL,
+            source_device TEXT,
+            second INTEGER NOT NULL,
+            timestamp TEXT,
+
+            r_iops REAL,
+            w_iops REAL,
+            r_bw_kbs REAL,
+            w_bw_kbs REAL,
+            r_await_ms REAL,
+            w_await_ms REAL,
+            await_ms REAL,
+            aqu_sz REAL,
+            util_pct REAL,
+            tps REAL,
+
+            raw_json TEXT,
+            collector_status TEXT DEFAULT 'ok',
+
+            created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY (task_id) REFERENCES tasks(id)
+        )
+    ''')
+    try:
+        cursor.execute('CREATE INDEX IF NOT EXISTS idx_iostat_task ON iostat_samples(task_id)')
+        cursor.execute('CREATE INDEX IF NOT EXISTS idx_iostat_subtask ON iostat_samples(sub_task_id)')
+        cursor.execute('CREATE INDEX IF NOT EXISTS idx_iostat_device ON iostat_samples(task_id, device)')
+    except Exception:
+        pass
+
+    # ---------- latency_samples 表（如果不存在则创建）----------
+    cursor.execute('''
+        CREATE TABLE IF NOT EXISTS latency_samples (
+            id          INTEGER PRIMARY KEY AUTOINCREMENT,
+            task_id     INTEGER NOT NULL,
+            node_id     INTEGER NOT NULL,
+            second      INTEGER NOT NULL,
+            timestamp   TEXT DEFAULT '',
+            lat_avg     REAL,
+            lat_p99     REAL,
+            lat_p999    REAL,
+            lat_p9999   REAL,
+            lat_max     REAL,
+            iops        REAL,
+            bw          REAL,
+            FOREIGN KEY (task_id) REFERENCES tasks(id)
+        )
+    ''')
+
+    # 如果 latency_samples 表存在但没有 timestamp 列，则添加
+    cursor.execute("PRAGMA table_info(latency_samples)")
+    latency_cols = {row[1] for row in cursor.fetchall()}
+    if 'timestamp' not in latency_cols:
+        cursor.execute('ALTER TABLE latency_samples ADD COLUMN timestamp TEXT DEFAULT \'\'')
+        print('迁移: latency_samples 表新增列 timestamp')
+    if 'sub_task_id' not in latency_cols:
+        cursor.execute('ALTER TABLE latency_samples ADD COLUMN sub_task_id INTEGER DEFAULT 0')
+        print('迁移: latency_samples 表新增列 sub_task_id')
+    if 'lat_max' not in latency_cols:
+        cursor.execute('ALTER TABLE latency_samples ADD COLUMN lat_max REAL DEFAULT 0')
+        print('迁移: latency_samples 表新增列 lat_max')
+
+    # 为 latency_samples 表加索引，优化长稳场景查询性能
+    try:
+        cursor.execute('CREATE INDEX IF NOT EXISTS idx_latency_task_subtask ON latency_samples(task_id, sub_task_id)')
+    except Exception:
+        pass
+    try:
+        cursor.execute('CREATE INDEX IF NOT EXISTS idx_latency_task ON latency_samples(task_id)')
+    except Exception:
+        pass
+    # UNIQUE 约束：增量采集防重复（sub_task_id + second）
+    try:
+        cursor.execute('CREATE UNIQUE INDEX IF NOT EXISTS idx_latency_subtask_second ON latency_samples(sub_task_id, second)')
+    except Exception:
+        pass
+
+    # Additional indexes for query performance
+    try:
+        cursor.execute('CREATE INDEX IF NOT EXISTS idx_results_task ON results(task_id)')
+    except Exception:
+        pass
+    try:
+        cursor.execute('CREATE INDEX IF NOT EXISTS idx_results_subtask ON results(sub_task_id)')
+    except Exception:
+        pass
+    try:
+        cursor.execute('CREATE INDEX IF NOT EXISTS idx_sub_tasks_task ON sub_tasks(task_id)')
+    except Exception:
+        pass
+    try:
+        cursor.execute('CREATE INDEX IF NOT EXISTS idx_task_nodes_task ON task_nodes(task_id)')
+    except Exception:
+        pass
+    try:
+        cursor.execute('CREATE INDEX IF NOT EXISTS idx_baselines_scenario ON baselines(scenario_id)')
+    except Exception:
+        pass
+
+    # ---------- 跳板机表（jump_hosts）----------
+    cursor.execute('''
+        CREATE TABLE IF NOT EXISTS jump_hosts (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            name TEXT NOT NULL,
+            host TEXT NOT NULL,
+            port INTEGER DEFAULT 22,
+            username TEXT NOT NULL,
+            password TEXT,
+            auth_type TEXT DEFAULT 'password',
+            key_file_path TEXT,
+            key_passphrase TEXT,
+            description TEXT,
+            status TEXT DEFAULT 'unknown',
+            max_concurrent_sessions INTEGER DEFAULT 20,
+            is_active INTEGER DEFAULT 1,
+            last_check_at TEXT,
+            last_error TEXT,
+            created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+            updated_at TEXT DEFAULT CURRENT_TIMESTAMP
+        )
+    ''')
+    try:
+        cursor.execute('CREATE INDEX IF NOT EXISTS idx_jump_hosts_active ON jump_hosts(is_active)')
+    except Exception:
+        pass
+
+    # ---------- nodes 表新增 jump_host_id 列 ----------
+    cursor.execute("PRAGMA table_info(nodes)")
+    existing_cols = {row[1] for row in cursor.fetchall()}
+    if len(existing_cols) == 0:
+        print('迁移: nodes 表不存在，创建新表')
+        cursor.execute('''CREATE TABLE nodes (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            name TEXT NOT NULL,
+            host TEXT NOT NULL,
+            port INTEGER DEFAULT 22,
+            username TEXT NOT NULL,
+            password TEXT DEFAULT '',
+            auth_type TEXT DEFAULT 'password',
+            key_file_path TEXT DEFAULT '',
+            key_passphrase TEXT DEFAULT '',
+            need_ssh2nano INTEGER DEFAULT 0,
+            root_method TEXT DEFAULT 'none',
+            root_password TEXT DEFAULT '',
+            jump_host_id INTEGER REFERENCES jump_hosts(id),
+            ssh_status TEXT DEFAULT 'unknown',
+            ssh_fail_count INTEGER DEFAULT 0,
+            last_ssh_check_at TEXT,
+            last_ssh_success_at TEXT,
+            last_ssh_error TEXT,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )''')
+    elif 'jump_host_id' not in existing_cols:
+        try:
+            cursor.execute('ALTER TABLE nodes ADD COLUMN jump_host_id INTEGER REFERENCES jump_hosts(id)')
+            print('迁移: nodes 表新增列 jump_host_id')
+        except Exception:
+            pass
+
+    # ---------- nodes 表新增健康检查相关列（P1）----------
+    health_check_columns = [
+        ('ssh_status', "TEXT DEFAULT 'unknown'"),
+        ('ssh_fail_count', "INTEGER DEFAULT 0"),
+        ('last_ssh_check_at', "TEXT"),
+        ('last_ssh_success_at', "TEXT"),
+        ('last_ssh_error', "TEXT"),
+    ]
+    for col_name, col_def in health_check_columns:
+        if col_name not in existing_cols:
+            try:
+                cursor.execute(f'ALTER TABLE nodes ADD COLUMN {col_name} {col_def}')
+                print(f'迁移: nodes 表新增列 {col_name}')
+            except Exception:
+                pass
+
+    # ---------- sub_tasks 表（如果不存在则创建）----------
+    cursor.execute('''
+        CREATE TABLE IF NOT EXISTS sub_tasks (
+            id              INTEGER PRIMARY KEY AUTOINCREMENT,
+            task_id         INTEGER NOT NULL,
+            scenario_id     INTEGER NOT NULL,
+            node_id         INTEGER NOT NULL,
+            device          TEXT NOT NULL,
+            exec_order      INTEGER DEFAULT 0,
+            runtime         INTEGER DEFAULT 0,
+            effective_runtime INTEGER,
+            status          TEXT DEFAULT 'pending',
+            iops            REAL,
+            bw              REAL,
+            lat_avg         REAL,
+            lat_99          REAL,
+            lat_999         REAL,
+            lat_9999        REAL,
+            lat_max         REAL,
+            fio_output      TEXT DEFAULT '',
+            started_at      TIMESTAMP,
+            finished_at     TIMESTAMP,
+            FOREIGN KEY (task_id) REFERENCES tasks(id),
+            FOREIGN KEY (scenario_id) REFERENCES scenarios(id),
+            FOREIGN KEY (node_id) REFERENCES nodes(id)
+        )
+    ''')
+
+    # ---------- task_templates 表（如果不存在则创建）----------
+    cursor.execute('''
+        CREATE TABLE IF NOT EXISTS task_templates (
+            id          INTEGER PRIMARY KEY AUTOINCREMENT,
+            name        TEXT NOT NULL UNIQUE,
+            description TEXT DEFAULT '',
+            config_json TEXT NOT NULL,
+            created_at  TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            updated_at  TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )
+    ''')
+
+    # ============================================================
+    # 自定义脚本运行模块
+    # ============================================================
+
+    cursor.execute('''
+        CREATE TABLE IF NOT EXISTS custom_scripts (
+            id               INTEGER PRIMARY KEY AUTOINCREMENT,
+            name             TEXT    NOT NULL UNIQUE,
+            description      TEXT    DEFAULT '',
+            current_version  INTEGER NOT NULL DEFAULT 1,
+            created_at       TEXT    NOT NULL DEFAULT (strftime('%Y-%m-%d %H:%M:%S', 'now', 'localtime')),
+            updated_at       TEXT    NOT NULL DEFAULT (strftime('%Y-%m-%d %H:%M:%S', 'now', 'localtime'))
+        )
+    ''')
+
+    cursor.execute('''
+        CREATE TABLE IF NOT EXISTS script_versions (
+            id            INTEGER PRIMARY KEY AUTOINCREMENT,
+            script_id     INTEGER NOT NULL,
+            version       INTEGER NOT NULL,
+            file_path     TEXT    NOT NULL,
+            content_hash  TEXT    NOT NULL,
+            input_params  TEXT    NOT NULL DEFAULT '[]',
+            output_params TEXT    NOT NULL DEFAULT '[]',
+            created_at    TEXT    NOT NULL DEFAULT (strftime('%Y-%m-%d %H:%M:%S', 'now', 'localtime')),
+            FOREIGN KEY (script_id) REFERENCES custom_scripts(id) ON DELETE CASCADE
+        )
+    ''')
+
+    cursor.execute('''
+        CREATE TABLE IF NOT EXISTS script_executions (
+            id              INTEGER PRIMARY KEY AUTOINCREMENT,
+            name            TEXT    NOT NULL,
+            script_id       INTEGER NOT NULL,
+            script_version  INTEGER NOT NULL,
+            status          TEXT    NOT NULL DEFAULT 'pending',
+            timeout         INTEGER NOT NULL DEFAULT 300,
+            input_values    TEXT    NOT NULL DEFAULT '{}',
+            output_values   TEXT,
+            exit_code       INTEGER,
+            started_at      TEXT,
+            finished_at     TEXT,
+            error_msg       TEXT    DEFAULT '',
+            progress_log    TEXT    NOT NULL DEFAULT '',
+            created_at      TEXT    NOT NULL DEFAULT (strftime('%Y-%m-%d %H:%M:%S', 'now', 'localtime')),
+            FOREIGN KEY (script_id) REFERENCES custom_scripts(id) ON DELETE CASCADE
+        )
+    ''')
+
+    cursor.execute('''
+        CREATE TABLE IF NOT EXISTS execution_nodes (
+            id            INTEGER PRIMARY KEY AUTOINCREMENT,
+            execution_id  INTEGER NOT NULL,
+            node_id       INTEGER NOT NULL,
+            status        TEXT    NOT NULL DEFAULT 'pending',
+            pid           INTEGER,
+            exit_code     INTEGER,
+            stdout_path   TEXT,
+            stderr_path   TEXT,
+            error_msg     TEXT    DEFAULT '',
+            started_at    TEXT,
+            finished_at   TEXT,
+            FOREIGN KEY (execution_id) REFERENCES script_executions(id) ON DELETE CASCADE,
+            FOREIGN KEY (node_id) REFERENCES nodes(id)
+        )
+    ''')
+
+    try:
+        cursor.execute('CREATE UNIQUE INDEX IF NOT EXISTS idx_script_version_unique ON script_versions(script_id, version)')
+        cursor.execute('CREATE INDEX IF NOT EXISTS idx_exec_status ON script_executions(status)')
+        cursor.execute('CREATE INDEX IF NOT EXISTS idx_exec_script ON script_executions(script_id)')
+        cursor.execute('CREATE INDEX IF NOT EXISTS idx_exec_created ON script_executions(created_at)')
+        cursor.execute('CREATE INDEX IF NOT EXISTS idx_exec_node_exec ON execution_nodes(execution_id)')
+        cursor.execute('CREATE INDEX IF NOT EXISTS idx_exec_node_node ON execution_nodes(node_id)')
+    except Exception:
+        pass
+
+    # script_executions 新增 execution_mode 列
+    cursor.execute("PRAGMA table_info(script_executions)")
+    se_cols = {row[1] for row in cursor.fetchall()}
+    if 'execution_mode' not in se_cols:
+        try:
+            cursor.execute("ALTER TABLE script_executions ADD COLUMN execution_mode TEXT NOT NULL DEFAULT 'parallel'")
+            print('迁移: script_executions 新增 execution_mode 列')
+        except Exception:
+            pass
+
+    # custom_scripts 新增 workspace_id 列
+    cursor.execute("PRAGMA table_info(custom_scripts)")
+    cs_cols = {row[1] for row in cursor.fetchall()}
+    if 'workspace_id' not in cs_cols:
+        try:
+            cursor.execute("ALTER TABLE custom_scripts ADD COLUMN workspace_id INTEGER REFERENCES workspaces(id)")
+            print('迁移: custom_scripts 新增 workspace_id 列')
+        except Exception:
+            pass
+
+    # execution_nodes 新增 output_values 列
+    cursor.execute("PRAGMA table_info(execution_nodes)")
+    en_cols = {row[1] for row in cursor.fetchall()}
+    if 'output_values' not in en_cols:
+        try:
+            cursor.execute("ALTER TABLE execution_nodes ADD COLUMN output_values TEXT")
+            print('迁移: execution_nodes 新增 output_values 列')
+        except Exception:
+            pass
+
+    # execution_nodes 新增 ext_meta 列（长运行脚本增强）
+    if 'ext_meta' not in en_cols:
+        try:
+            cursor.execute("ALTER TABLE execution_nodes ADD COLUMN ext_meta TEXT DEFAULT NULL")
+            print('迁移: execution_nodes 新增 ext_meta 列')
+        except Exception:
+            pass
+
+    # script_executions 新增 upload_fio 和 fio_version 列
+    cursor.execute("PRAGMA table_info(script_executions)")
+    se_cols = {row[1] for row in cursor.fetchall()}
+    if 'upload_fio' not in se_cols:
+        try:
+            cursor.execute("ALTER TABLE script_executions ADD COLUMN upload_fio INTEGER NOT NULL DEFAULT 0")
+            print('迁移: script_executions 新增 upload_fio 列')
+        except Exception:
+            pass
+    if 'fio_version' not in se_cols:
+        try:
+            cursor.execute("ALTER TABLE script_executions ADD COLUMN fio_version TEXT NOT NULL DEFAULT ''")
+            print('迁移: script_executions 新增 fio_version 列')
+        except Exception:
+            pass
+
+    # execution_nodes 新增节点级配置列（脚本/参数/FIO上传覆盖）
+    cursor.execute("PRAGMA table_info(execution_nodes)")
+    en_node_cols = {row[1] for row in cursor.fetchall()}
+    if 'script_id' not in en_node_cols:
+        try:
+            cursor.execute("ALTER TABLE execution_nodes ADD COLUMN script_id INTEGER REFERENCES custom_scripts(id) DEFAULT NULL")
+            print('迁移: execution_nodes 新增 script_id 列')
+        except Exception:
+            pass
+    if 'input_values' not in en_node_cols:
+        try:
+            cursor.execute("ALTER TABLE execution_nodes ADD COLUMN input_values TEXT DEFAULT NULL")
+            print('迁移: execution_nodes 新增 input_values 列')
+        except Exception:
+            pass
+    if 'upload_fio' not in en_node_cols:
+        try:
+            cursor.execute("ALTER TABLE execution_nodes ADD COLUMN upload_fio INTEGER DEFAULT NULL")
+            print('迁移: execution_nodes 新增 upload_fio 列')
+        except Exception:
+            pass
+
+    # execution_nodes 新增 sort_order 列（串行执行排序）
+    cursor.execute("PRAGMA table_info(execution_nodes)")
+    en_cols_check = {row[1] for row in cursor.fetchall()}
+    if 'sort_order' not in en_cols_check:
+        try:
+            cursor.execute("ALTER TABLE execution_nodes ADD COLUMN sort_order INTEGER NOT NULL DEFAULT 0")
+            rows = cursor.execute("SELECT id FROM execution_nodes WHERE sort_order = 0 ORDER BY id").fetchall()
+            for idx, row in enumerate(rows):
+                cursor.execute("UPDATE execution_nodes SET sort_order = ? WHERE id = ?", ((idx + 1) * 10, row[0]))
+            print(f'迁移: execution_nodes 新增 sort_order 列, 回填 {len(rows)} 条记录')
+        except Exception:
+            pass
+
+    # pipeline_node_runs 新增 script_execution_id 列（流水线脚本执行关联）
+    cursor.execute("PRAGMA table_info(pipeline_node_runs)")
+    pnr_cols = {row[1] for row in cursor.fetchall()}
+    if 'script_execution_id' not in pnr_cols:
+        try:
+            cursor.execute("ALTER TABLE pipeline_node_runs ADD COLUMN script_execution_id INTEGER DEFAULT NULL")
+            print('迁移: pipeline_node_runs 新增 script_execution_id 列')
+        except Exception:
+            pass
+
+    # pipeline_edges 新增 parallel_mode 列（并行组 race 模式配置）
+    cursor.execute("PRAGMA table_info(pipeline_edges)")
+    pe_cols = {row[1] for row in cursor.fetchall()}
+    if 'parallel_mode' not in pe_cols:
+        try:
+            cursor.execute("ALTER TABLE pipeline_edges ADD COLUMN parallel_mode TEXT DEFAULT 'all'")
+            print('迁移: pipeline_edges 新增 parallel_mode 列')
+        except Exception:
+            pass
+
+    # script_executions 新增 ext_meta 列（来源追溯等结构化扩展信息）
+    cursor.execute("PRAGMA table_info(script_executions)")
+    se_cols2 = {row[1] for row in cursor.fetchall()}
+    if 'ext_meta' not in se_cols2:
+        try:
+            cursor.execute("ALTER TABLE script_executions ADD COLUMN ext_meta TEXT DEFAULT NULL")
+            print('迁移: script_executions 新增 ext_meta 列')
+        except Exception:
+            pass
+
+    conn.commit()
+    conn.close()
+    print("数据库迁移完成")
+
+
+def insert_default_scenarios():
+    """插入默认场景"""
+    DEFAULT_SCENARIOS = [
+        # === 时延测试（低队列深度）===
+        {
+            'name': '4k_randread_qd1',
+            'bs': '4k', 'rw': 'randread', 'iodepth': 1,
+            'numjobs': 1, 'runtime': 60, 'extra_opts': '',
+            'test_model': 'single_vol',
+        },
+        {
+            'name': '4k_randwrite_qd1',
+            'description': '4K随机写时延测试',
+            'bs': '4k', 'rw': 'randwrite', 'iodepth': 1,
+            'numjobs': 1, 'runtime': 60, 'extra_opts': '',
+            'test_model': 'single_vol',
+        },
+        {
+            'name': '4k_seqread_qd1',
+            'description': '4K顺序读时延测试',
+            'bs': '4k', 'rw': 'read', 'iodepth': 1,
+            'numjobs': 1, 'runtime': 60, 'extra_opts': '',
+            'test_model': 'single_vol',
+        },
+        {
+            'name': '4k_seqwrite_qd1',
+            'description': '4K顺序写时延测试',
+            'bs': '4k', 'rw': 'write', 'iodepth': 1,
+            'numjobs': 1, 'runtime': 60, 'extra_opts': '',
+            'test_model': 'single_vol',
+        },
+        {
+            'name': '8k_randread_qd1',
+            'description': '8K随机读时延测试',
+            'bs': '8k', 'rw': 'randread', 'iodepth': 1,
+            'numjobs': 1, 'runtime': 60, 'extra_opts': '',
+            'test_model': 'single_vol',
+        },
+        {
+            'name': '8k_randwrite_qd1',
+            'description': '8K随机写时延测试',
+            'bs': '8k', 'rw': 'randwrite', 'iodepth': 1,
+            'numjobs': 1, 'runtime': 60, 'extra_opts': '',
+            'test_model': 'single_vol',
+        },
+        # === IOPS测试（高队列深度）===
+        {
+            'name': '8k_seqread_qd128_j1',
+            'description': '8K顺序读IOPS测试（单并发）',
+            'bs': '8k', 'rw': 'read', 'iodepth': 128,
+            'numjobs': 1, 'runtime': 60, 'extra_opts': '',
+            'test_model': 'single_vol',
+        },
+        {
+            'name': '8k_seqwrite_qd128_j1',
+            'description': '8K顺序写IOPS测试（单并发）',
+            'bs': '8k', 'rw': 'write', 'iodepth': 128,
+            'numjobs': 1, 'runtime': 60, 'extra_opts': '',
+            'test_model': 'single_vol',
+        },
+        {
+            'name': '8k_seqread_qd128_j4',
+            'description': '8K顺序读IOPS测试（4并发）',
+            'bs': '8k', 'rw': 'read', 'iodepth': 128,
+            'numjobs': 4, 'runtime': 60, 'extra_opts': '',
+            'test_model': 'single_vbs',
+        },
+        {
+            'name': '8k_seqwrite_qd128_j4',
+            'description': '8K顺序写IOPS测试（4并发）',
+            'bs': '8k', 'rw': 'write', 'iodepth': 128,
+            'numjobs': 4, 'runtime': 60, 'extra_opts': '',
+            'test_model': 'single_vbs',
+        },
+        # === 带宽测试（大块顺序）===
+        {
+            'name': '1m_seqread_qd32_j1',
+            'description': '1M顺序读带宽测试（单并发）',
+            'bs': '1024k', 'rw': 'read', 'iodepth': 32,
+            'numjobs': 1, 'runtime': 60, 'extra_opts': '',
+            'test_model': 'single_vol',
+        },
+        {
+            'name': '1m_seqwrite_qd32_j1',
+            'description': '1M顺序写带宽测试（单并发）',
+            'bs': '1024k', 'rw': 'write', 'iodepth': 32,
+            'numjobs': 1, 'runtime': 60, 'extra_opts': '',
+            'test_model': 'single_vol',
+        },
+        {
+            'name': '1m_seqread_qd32_j2',
+            'description': '1M顺序读带宽测试（2并发）',
+            'bs': '1024k', 'rw': 'read', 'iodepth': 32,
+            'numjobs': 2, 'runtime': 60, 'extra_opts': '',
+            'test_model': 'single_vbs',
+        },
+    ]
+
+    conn = get_db_connection()
+    cursor = conn.cursor()
+
+    for scenario in DEFAULT_SCENARIOS:
+        cursor.execute('''
+            INSERT OR IGNORE INTO scenarios (name, description, bs, rw, iodepth, numjobs, runtime, extra_opts, test_model)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ''', (
+            scenario['name'],
+            scenario['description'],
+            scenario['bs'],
+            scenario['rw'],
+            scenario['iodepth'],
+            scenario['numjobs'],
+            scenario['runtime'],
+            scenario['extra_opts'],
+            scenario['test_model'],
+        ))
+
+    # ---------- workspaces 表（任务空间） ----------
+    cursor.execute('''
+        CREATE TABLE IF NOT EXISTS workspaces (
+            id          INTEGER PRIMARY KEY AUTOINCREMENT,
+            name        TEXT NOT NULL UNIQUE,
+            description TEXT DEFAULT '',
+            color       TEXT DEFAULT '',
+            created_at  TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )
+    ''')
+
+    # ---------- tasks 表新增列 ----------
+    tasks_columns = [
+        ('workspace_id', "INTEGER DEFAULT NULL"),
+        ('scheduled_at', "TEXT DEFAULT NULL"),
+        ('think_time', "INTEGER DEFAULT 0"),
+    ]
+    cursor.execute("PRAGMA table_info(tasks)")
+    existing_task_cols = {row[1] for row in cursor.fetchall()}
+    for col_name, col_def in tasks_columns:
+        if col_name not in existing_task_cols:
+            cursor.execute(f'ALTER TABLE tasks ADD COLUMN {col_name} {col_def}')
+            print(f'迁移: tasks 表新增列 {col_name}')
+
+    # ---------- Handler Chain 新增表 ----------
+    cursor.execute('''
+        CREATE TABLE IF NOT EXISTS task_step_status (
+            task_id     INTEGER NOT NULL,
+            step_name   TEXT NOT NULL,
+            status      TEXT DEFAULT 'pending',
+            error_msg   TEXT,
+            updated_at  TEXT,
+            PRIMARY KEY (task_id, step_name)
+        )
+    ''')
+
+    cursor.execute('''
+        CREATE TABLE IF NOT EXISTS task_sysinfo (
+            task_id         INTEGER NOT NULL,
+            node_id         INTEGER NOT NULL,
+            host            TEXT NOT NULL,
+            sysinfo_json    TEXT,
+            collected_at    TEXT,
+            PRIMARY KEY (task_id, node_id)
+        )
+    ''')
+
+    # ---------- Diskbench 风格：测试主机配置 + 测试用例 ----------
+    cursor.execute('''
+        CREATE TABLE IF NOT EXISTS test_host_configs (
+            id              INTEGER PRIMARY KEY AUTOINCREMENT,
+            name            TEXT NOT NULL UNIQUE,
+            description     TEXT DEFAULT '',
+            node_id         INTEGER NOT NULL REFERENCES nodes(id),
+            devices         TEXT NOT NULL,
+            is_pressure     INTEGER DEFAULT 0,
+            created_at      TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )
+    ''')
+
+    cursor.execute('''
+        CREATE TABLE IF NOT EXISTS test_cases (
+            id              INTEGER PRIMARY KEY AUTOINCREMENT,
+            name            TEXT NOT NULL UNIQUE,
+            description     TEXT DEFAULT '',
+            bs              TEXT NOT NULL DEFAULT '4k',
+            rw              TEXT NOT NULL DEFAULT 'randread',
+            iodepth         INTEGER NOT NULL DEFAULT 1,
+            numjobs         INTEGER DEFAULT 1,
+            runtime         INTEGER DEFAULT 60,
+            rwmixread       INTEGER DEFAULT 70,
+            extra_opts      TEXT DEFAULT '',
+            exec_order      INTEGER DEFAULT 0,
+            baseline_iops   REAL,
+            baseline_bw     REAL,
+            baseline_lat    REAL,
+            created_at      TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )
+    ''')
+
+    cursor.execute('''
+        CREATE TABLE IF NOT EXISTS task_test_config (
+            id              INTEGER PRIMARY KEY AUTOINCREMENT,
+            task_id         INTEGER NOT NULL REFERENCES tasks(id),
+            host_config_id  INTEGER NOT NULL REFERENCES test_host_configs(id),
+            test_case_id    INTEGER NOT NULL REFERENCES test_cases(id),
+            exec_order      INTEGER DEFAULT 0,
+            UNIQUE(task_id, host_config_id, test_case_id)
+        )
+    ''')
+
+    # ---------- 任务-场景关联表（解耦 IO 用例与测试节点）----------
+    cursor.execute('''
+        CREATE TABLE IF NOT EXISTS task_scenarios (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            task_id INTEGER NOT NULL,
+            scenario_id INTEGER NOT NULL,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            UNIQUE(task_id, scenario_id),
+            FOREIGN KEY (task_id) REFERENCES tasks(id),
+            FOREIGN KEY (scenario_id) REFERENCES scenarios(id)
+        )
+    ''')
+    try:
+        cursor.execute('CREATE INDEX IF NOT EXISTS idx_task_scenarios_task ON task_scenarios(task_id)')
+    except Exception:
+        pass
+    # 数据迁移：从已有 sub_tasks 补充 task_scenarios 关联
+    try:
+        cursor.execute('''
+            INSERT OR IGNORE INTO task_scenarios (task_id, scenario_id)
+            SELECT DISTINCT task_id, scenario_id FROM sub_tasks
+            WHERE scenario_id > 0
+        ''')
+    except Exception:
+        pass  # sub_tasks 表不存在时忽略
+
+    # ============================================================
+    # 模型重构：task_nodes 升级为执行单元，新增 node_devices，废弃 sub_tasks/results
+    # ============================================================
+
+    # ---------- node_devices：设备主数据（节点保存时自动发现/注册）----------
+    cursor.execute('''
+        CREATE TABLE IF NOT EXISTS node_devices (
+            id              INTEGER PRIMARY KEY AUTOINCREMENT,
+            node_id         INTEGER NOT NULL,
+            device_path     TEXT NOT NULL,
+            device_type     TEXT DEFAULT '',
+            size_gb         INTEGER DEFAULT 0,
+            scheduler       TEXT DEFAULT '',
+            is_active       INTEGER DEFAULT 1,
+            created_at      TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY (node_id) REFERENCES nodes(id),
+            UNIQUE(node_id, device_path)
+        )
+    ''')
+    try:
+        cursor.execute('CREATE INDEX IF NOT EXISTS idx_node_devices_node ON node_devices(node_id)')
+    except Exception:
+        pass
+
+    # 数据迁移：从现有 task_nodes.devices（逗号串）+ sub_tasks.device 提取设备
+    try:
+        cursor.execute("SELECT id FROM node_devices LIMIT 1")
+        has_data = cursor.fetchone()
+        if not has_data:
+            # 从 sub_tasks 提取（最完整：每个 node_id + device 组合）
+            cursor.execute('SELECT DISTINCT node_id, device FROM sub_tasks WHERE device IS NOT NULL AND device != ""')
+            for row in cursor.fetchall():
+                try:
+                    cursor.execute('INSERT OR IGNORE INTO node_devices (node_id, device_path) VALUES (?, ?)',
+                                   (row[0], row[1]))
+                except Exception:
+                    pass
+            # 从 task_nodes.devices 逗号串提取
+            cursor.execute('SELECT node_id, devices FROM task_nodes WHERE devices IS NOT NULL AND devices != ""')
+            for row in cursor.fetchall():
+                for dev in row[1].split(','):
+                    dev = dev.strip()
+                    if dev:
+                        try:
+                            cursor.execute('INSERT OR IGNORE INTO node_devices (node_id, device_path) VALUES (?, ?)',
+                                           (row[0], dev))
+                        except Exception:
+                            pass
+            print(f'迁移: node_devices 从现有数据填充完成')
+    except Exception as e:
+        print(f'迁移: node_devices 填充跳过 ({e})')
+
+    # ---------- task_nodes 升级：添加执行单元所需的全部新列 ----------
+    cursor.execute("PRAGMA table_info(task_nodes)")
+    existing_tn_cols = {row[1] for row in cursor.fetchall()}
+
+    task_nodes_new_columns = [
+        ('device_id', 'INTEGER NOT NULL DEFAULT 0'),
+        ('scenario_id', 'INTEGER NOT NULL DEFAULT 0'),
+        ('exec_order', 'INTEGER DEFAULT 0'),
+        ('fio_bs', "TEXT DEFAULT ''"),
+        ('fio_rw', "TEXT DEFAULT ''"),
+        ('fio_iodepth', 'INTEGER DEFAULT 0'),
+        ('numjobs', 'INTEGER DEFAULT 1'),
+        ('rwmixread', 'INTEGER DEFAULT 70'),
+        ('runtime', 'INTEGER DEFAULT 0'),
+        ('size', "TEXT DEFAULT ''"),
+        ('offset', "TEXT DEFAULT ''"),
+        ('direct', 'INTEGER DEFAULT 1'),
+        ('time_based', 'INTEGER DEFAULT 1'),
+        ('extra_opts', "TEXT DEFAULT ''"),
+        ('start_delay', 'INTEGER DEFAULT 0'),
+        ('effective_runtime', 'INTEGER DEFAULT 0'),
+        ('status', "TEXT DEFAULT 'pending'"),
+        ('started_at', 'TIMESTAMP'),
+        ('finished_at', 'TIMESTAMP'),
+        ('fio_exit_code', 'INTEGER DEFAULT -1'),
+        ('error_msg', 'TEXT'),
+        ('iops', 'REAL'),
+        ('iops_read', 'REAL'),
+        ('iops_write', 'REAL'),
+        ('bw', 'REAL'),
+        ('bw_read', 'REAL'),
+        ('bw_write', 'REAL'),
+        ('lat_avg', 'REAL'),
+        ('read_lat', 'REAL'),
+        ('write_lat', 'REAL'),
+        ('lat_99', 'REAL'),
+        ('lat_999', 'REAL'),
+        ('lat_9999', 'REAL'),
+        ('lat_max', 'REAL'),
+        ('fio_version', 'TEXT'),
+        ('fio_path', 'TEXT'),
+        ('data_quality_status', "TEXT DEFAULT 'not_checked'"),
+        ('data_quality_msg', 'TEXT'),
+        ('parser_version', 'TEXT'),
+        ('remote_cleanup', 'INTEGER DEFAULT 0'),
+        ('remote_debug_dir', 'TEXT'),
+        ('old_sub_task_id', 'INTEGER DEFAULT 0'),
+        ('ch_sync_status', "TEXT DEFAULT 'pending'"),
+        ('ch_row_count', 'INTEGER DEFAULT 0'),
+    ]
+
+    added_cols = 0
+    for col_name, col_def in task_nodes_new_columns:
+        if col_name not in existing_tn_cols:
+            try:
+                cursor.execute(f'ALTER TABLE task_nodes ADD COLUMN {col_name} {col_def}')
+                added_cols += 1
+            except Exception:
+                pass
+    if added_cols:
+        print(f'迁移: task_nodes 表新增 {added_cols} 列')
+
+    try:
+        cursor.execute('CREATE INDEX IF NOT EXISTS idx_task_nodes_scenario ON task_nodes(task_id, scenario_id)')
+        cursor.execute('CREATE INDEX IF NOT EXISTS idx_task_nodes_status ON task_nodes(task_id, status)')
+        cursor.execute('CREATE INDEX IF NOT EXISTS idx_task_nodes_node_device ON task_nodes(node_id, device_id)')
+    except Exception:
+        pass
+
+    # ---------- 数据迁移：从 sub_tasks 复制到 task_nodes ----------
+    # 策略：为每个 sub_task 创建一行新 task_node，old_sub_task_id 记录来源
+    try:
+        cursor.execute("SELECT COUNT(*) FROM task_nodes WHERE old_sub_task_id > 0")
+        migrated = cursor.fetchone()[0]
+        if migrated == 0:
+            # 检测 sub_tasks 实际有哪些列（不同版本 DB 列不同）
+            cursor.execute("PRAGMA table_info(sub_tasks)")
+            st_cols = {row[1] for row in cursor.fetchall()}
+
+            # 构建只包含已存在列的 SELECT
+            def st_col(name, default="NULL"):
+                return f"st.{name}" if name in st_cols else default
+
+            select_sql = f'''
+                SELECT st.id, st.task_id, st.node_id, st.scenario_id, st.device,
+                       st.exec_order, st.fio_bs, st.fio_rw, st.fio_iodepth,
+                       {st_col("numjobs", "1")}, {st_col("rwmixread", "70")}, st.runtime,
+                       {st_col("size", "''''''")}, {st_col("offset", "''''''")},
+                       {st_col("direct", "1")}, {st_col("time_based", "1")},
+                       {st_col("extra_opts", "''''''")}, {st_col("start_delay", "0")},
+                       {st_col("effective_runtime", "0")}, st.status,
+                       st.started_at, st.finished_at,
+                       {st_col("fio_exit_code", "-1")}, {st_col("error_msg", "NULL")},
+                       st.iops, {st_col("iops_read", "NULL")}, {st_col("iops_write", "NULL")},
+                       st.bw, {st_col("bw_read", "NULL")}, {st_col("bw_write", "NULL")},
+                       st.lat_avg, {st_col("read_lat", "NULL")}, {st_col("write_lat", "NULL")},
+                       st.lat_99, {st_col("lat_999", "NULL")}, {st_col("lat_9999", "NULL")},
+                       {st_col("lat_max", "NULL")},
+                       {st_col("fio_version", "NULL")}, {st_col("fio_path", "NULL")},
+                       {st_col("data_quality_status", "'not_checked'")}, {st_col("data_quality_msg", "NULL")},
+                       {st_col("parser_version", "NULL")},
+                       {st_col("remote_cleanup", "0")}, {st_col("remote_debug_dir", "NULL")}
+                FROM sub_tasks st
+                ORDER BY st.id
+            '''
+            cursor.execute(select_sql)
+            rows = cursor.fetchall()
+            col_names = [desc[0] for desc in cursor.description]
+
+            migrated_count = 0
+            for row in rows:
+                r = dict(zip(col_names, row))
+                # 查找 device_id
+                device_id = 0
+                try:
+                    dev_row = cursor.execute(
+                        'SELECT id FROM node_devices WHERE node_id=? AND device_path=?',
+                        (r['node_id'], r['device'])
+                    ).fetchone()
+                    if dev_row:
+                        device_id = dev_row[0]
+                except Exception:
+                    pass
+
+                try:
+                    cursor.execute('''
+                        INSERT INTO task_nodes (
+                            task_id, node_id, devices, device_id, scenario_id,
+                            exec_order, fio_bs, fio_rw, fio_iodepth,
+                            numjobs, rwmixread, runtime, size, offset,
+                            direct, time_based, extra_opts, start_delay,
+                            effective_runtime, status, started_at, finished_at,
+                            fio_exit_code, error_msg,
+                            iops, iops_read, iops_write,
+                            bw, bw_read, bw_write,
+                            lat_avg, read_lat, write_lat,
+                            lat_99, lat_999, lat_9999, lat_max,
+                            fio_version, fio_path,
+                            data_quality_status, data_quality_msg, parser_version,
+                            remote_cleanup, remote_debug_dir, old_sub_task_id
+                        ) VALUES (
+                            ?, ?, ?, ?, ?,
+                            ?, ?, ?, ?,
+                            ?, ?, ?, ?, ?,
+                            ?, ?, ?, ?,
+                            ?, ?, ?, ?,
+                            ?, ?,
+                            ?, ?, ?,
+                            ?, ?, ?,
+                            ?, ?, ?,
+                            ?, ?, ?, ?,
+                            ?, ?,
+                            ?, ?, ?,
+                            ?, ?, ?
+                        )
+                    ''', (
+                        r['task_id'], r['node_id'], r['device'], device_id, r['scenario_id'],
+                        r['exec_order'], r['fio_bs'], r['fio_rw'], r['fio_iodepth'],
+                        r['numjobs'], r['rwmixread'], r['runtime'], r['size'], r['offset'],
+                        r['direct'], r['time_based'], r['extra_opts'], r['start_delay'],
+                        r.get('effective_runtime'), r['status'], r.get('started_at'), r.get('finished_at'),
+                        r.get('fio_exit_code', -1), r.get('error_msg'),
+                        r.get('iops'), r.get('iops_read'), r.get('iops_write'),
+                        r.get('bw'), r.get('bw_read'), r.get('bw_write'),
+                        r.get('lat_avg'), r.get('read_lat'), r.get('write_lat'),
+                        r.get('lat_99'), r.get('lat_999'), r.get('lat_9999'), r.get('lat_max'),
+                        r.get('fio_version'), r.get('fio_path'),
+                        r.get('data_quality_status', 'not_checked'), r.get('data_quality_msg'), r.get('parser_version'),
+                        r.get('remote_cleanup', 0), r.get('remote_debug_dir'), r['id'],
+                    ))
+                    migrated_count += 1
+                except Exception as e:
+                    print(f'迁移: sub_task {r["id"]} → task_node 失败: {e}')
+
+            print(f'迁移: sub_tasks → task_nodes 完成，迁移 {migrated_count}/{len(rows)} 行')
+    except Exception as e:
+        print(f'迁移: sub_tasks → task_nodes 跳过 ({e})')
+
+    # ---------- latency_samples 新增 task_node_id 列 ----------
+    cursor.execute("PRAGMA table_info(latency_samples)")
+    existing_ls_cols = {row[1] for row in cursor.fetchall()}
+    if 'task_node_id' not in existing_ls_cols:
+        try:
+            cursor.execute('ALTER TABLE latency_samples ADD COLUMN task_node_id INTEGER DEFAULT 0')
+            print('迁移: latency_samples 新增 task_node_id 列')
+        except Exception:
+            pass
+
+    # 数据迁移：从 old_sub_task_id 映射到新 task_node.id
+    try:
+        cursor.execute("SELECT COUNT(*) FROM latency_samples WHERE task_node_id > 0")
+        mapped = cursor.fetchone()[0]
+        if mapped == 0:
+            cursor.execute('''
+                UPDATE latency_samples SET task_node_id = (
+                    SELECT tn.id FROM task_nodes tn WHERE tn.old_sub_task_id = latency_samples.sub_task_id
+                )
+                WHERE EXISTS (SELECT 1 FROM task_nodes tn WHERE tn.old_sub_task_id = latency_samples.sub_task_id)
+            ''')
+            print(f'迁移: latency_samples.task_node_id 映射完成')
+    except Exception as e:
+        print(f'迁移: latency_samples.task_node_id 映射跳过 ({e})')
+
+    # ---------- iostat_samples 新增 task_node_id 列 ----------
+    cursor.execute("PRAGMA table_info(iostat_samples)")
+    existing_io_cols = {row[1] for row in cursor.fetchall()}
+    if 'task_node_id' not in existing_io_cols:
+        try:
+            cursor.execute('ALTER TABLE iostat_samples ADD COLUMN task_node_id INTEGER DEFAULT 0')
+            print('迁移: iostat_samples 新增 task_node_id 列')
+        except Exception:
+            pass
+
+    # 数据迁移：从 old_sub_task_id 映射
+    try:
+        cursor.execute("SELECT COUNT(*) FROM iostat_samples WHERE task_node_id > 0")
+        mapped = cursor.fetchone()[0]
+        if mapped == 0:
+            cursor.execute('''
+                UPDATE iostat_samples SET task_node_id = (
+                    SELECT tn.id FROM task_nodes tn WHERE tn.old_sub_task_id = iostat_samples.sub_task_id
+                )
+                WHERE EXISTS (SELECT 1 FROM task_nodes tn WHERE tn.old_sub_task_id = iostat_samples.sub_task_id)
+            ''')
+            print(f'迁移: iostat_samples.task_node_id 映射完成')
+    except Exception as e:
+        print(f'迁移: iostat_samples.task_node_id 映射跳过 ({e})')
+
+    try:
+        cursor.execute('CREATE INDEX IF NOT EXISTS idx_latency_task_node ON latency_samples(task_node_id)')
+        cursor.execute('CREATE INDEX IF NOT EXISTS idx_latency_task_node_second ON latency_samples(task_node_id, second)')
+    except Exception:
+        pass
+
+    # ============================================================
+    # 流水线（Pipeline）：DAG 编排层
+    # ============================================================
+
+    cursor.execute('''
+        CREATE TABLE IF NOT EXISTS pipelines (
+            id              INTEGER PRIMARY KEY AUTOINCREMENT,
+            name            TEXT NOT NULL,
+            description     TEXT DEFAULT '',
+            tags            TEXT DEFAULT '',
+            created_by      TEXT DEFAULT '',
+            status          TEXT DEFAULT 'active',
+            created_at      TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            updated_at      TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )
+    ''')
+
+    cursor.execute('''
+        CREATE TABLE IF NOT EXISTS pipeline_nodes (
+            id              INTEGER PRIMARY KEY AUTOINCREMENT,
+            pipeline_id     INTEGER NOT NULL,
+            name            TEXT NOT NULL,
+            task_type       TEXT NOT NULL DEFAULT 'fio_test',
+            task_config     TEXT DEFAULT '{}',
+            timeout_seconds INTEGER DEFAULT 3600,
+            retry_count     INTEGER DEFAULT 0,
+            failure_strategy TEXT DEFAULT 'abort',
+            FOREIGN KEY (pipeline_id) REFERENCES pipelines(id) ON DELETE CASCADE
+        )
+    ''')
+
+    cursor.execute('''
+        CREATE TABLE IF NOT EXISTS pipeline_edges (
+            id              INTEGER PRIMARY KEY AUTOINCREMENT,
+            pipeline_id     INTEGER NOT NULL,
+            from_node_id    INTEGER NOT NULL,
+            to_node_id      INTEGER NOT NULL,
+            edge_type       TEXT DEFAULT 'serial',
+            FOREIGN KEY (pipeline_id) REFERENCES pipelines(id) ON DELETE CASCADE,
+            FOREIGN KEY (from_node_id) REFERENCES pipeline_nodes(id) ON DELETE CASCADE,
+            FOREIGN KEY (to_node_id) REFERENCES pipeline_nodes(id) ON DELETE CASCADE,
+            UNIQUE(from_node_id, to_node_id)
+        )
+    ''')
+
+    cursor.execute('''
+        CREATE TABLE IF NOT EXISTS pipeline_runs (
+            id              INTEGER PRIMARY KEY AUTOINCREMENT,
+            pipeline_id     INTEGER NOT NULL,
+            trigger_type    TEXT DEFAULT 'manual',
+            triggered_by    TEXT DEFAULT '',
+            status          TEXT DEFAULT 'pending',
+            error_msg       TEXT,
+            started_at      TIMESTAMP,
+            finished_at     TIMESTAMP,
+            created_at      TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY (pipeline_id) REFERENCES pipelines(id)
+        )
+    ''')
+
+    cursor.execute('''
+        CREATE TABLE IF NOT EXISTS pipeline_node_runs (
+            id              INTEGER PRIMARY KEY AUTOINCREMENT,
+            run_id          INTEGER NOT NULL,
+            node_id         INTEGER NOT NULL,
+            status          TEXT DEFAULT 'pending',
+            error_msg       TEXT,
+            retry_used      INTEGER DEFAULT 0,
+            started_at      TIMESTAMP,
+            finished_at     TIMESTAMP,
+            FOREIGN KEY (run_id) REFERENCES pipeline_runs(id) ON DELETE CASCADE,
+            FOREIGN KEY (node_id) REFERENCES pipeline_nodes(id)
+        )
+    ''')
+
+    try:
+        cursor.execute('CREATE INDEX IF NOT EXISTS idx_pipeline_nodes_pipeline ON pipeline_nodes(pipeline_id)')
+        cursor.execute('CREATE INDEX IF NOT EXISTS idx_pipeline_edges_pipeline ON pipeline_edges(pipeline_id)')
+        cursor.execute('CREATE INDEX IF NOT EXISTS idx_pipeline_runs_pipeline ON pipeline_runs(pipeline_id)')
+        cursor.execute('CREATE INDEX IF NOT EXISTS idx_pipeline_node_runs_run ON pipeline_node_runs(run_id)')
+        cursor.execute('CREATE INDEX IF NOT EXISTS idx_pipeline_node_runs_node ON pipeline_node_runs(node_id)')
+    except Exception:
+        pass
+
+    # ---------- 任务日志收集表 ----------
+    cursor.execute('''
+        CREATE TABLE IF NOT EXISTS task_log_archives (
+            id              INTEGER PRIMARY KEY AUTOINCREMENT,
+            task_id         INTEGER NOT NULL,
+            file_path       TEXT NOT NULL UNIQUE,
+            file_size       INTEGER NOT NULL DEFAULT 0,
+            file_count      INTEGER NOT NULL DEFAULT 0,
+            status          TEXT NOT NULL DEFAULT 'pending',
+            error_msg       TEXT,
+            created_at      TEXT NOT NULL,
+            completed_at    TEXT
+        )
+    ''')
+
+    cursor.execute('''
+        CREATE TABLE IF NOT EXISTS task_node_logs (
+            id              INTEGER PRIMARY KEY AUTOINCREMENT,
+            task_node_id    INTEGER NOT NULL,
+            task_id         INTEGER NOT NULL,
+            status          TEXT NOT NULL DEFAULT 'pending',
+            remote_file_count INTEGER,
+            remote_file_list TEXT,
+            error_msg       TEXT,
+            started_at      TEXT,
+            completed_at    TEXT
+        )
+    ''')
+
+    try:
+        cursor.execute('CREATE INDEX IF NOT EXISTS idx_tla_task_id ON task_log_archives(task_id)')
+        cursor.execute('CREATE INDEX IF NOT EXISTS idx_tnl_task_node_id ON task_node_logs(task_node_id)')
+        cursor.execute('CREATE INDEX IF NOT EXISTS idx_tnl_task_id ON task_node_logs(task_id)')
+    except Exception:
+        pass
+
+if __name__ == '__main__':
+    init_database()
+    insert_default_scenarios()
+    print("数据库初始化完成！")
