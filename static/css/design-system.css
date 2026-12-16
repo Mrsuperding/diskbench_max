@@ -1,0 +1,481 @@
+/* ===== FIO Platform Design System v1.0 ===== */
+/* Storage infrastructure professional palette */
+/* NO external font dependencies — system fonts only */
+
+:root {
+  /* Brand Colors */
+  --fio-primary: #2563eb;
+  --fio-primary-hover: #1d4ed8;
+  --fio-primary-light: #eff6ff;
+  --fio-secondary: #475569;
+
+  /* Status Colors */
+  --fio-success: #16a34a;
+  --fio-danger: #dc2626;
+  --fio-warning: #d97706;
+  --fio-info: #0891b2;
+
+  /* Neutral Scale */
+  --fio-bg: #f8fafc;
+  --fio-surface: #ffffff;
+  --fio-border: #e2e8f0;
+  --fio-border-strong: #cbd5e1;
+  --fio-text: #1e293b;
+  --fio-text-secondary: #64748b;
+  --fio-text-tertiary: #94a3b8;
+
+  /* Table Header */
+  --fio-thead-bg: #1e293b;
+  --fio-thead-text: #e2e8f0;
+
+  /* Typography — system fonts only, no external deps */
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI",
+               "Helvetica Neue", Arial, "Noto Sans", sans-serif;
+  --font-mono: "Cascadia Code", "Fira Code", Consolas,
+               "Liberation Mono", Menlo, monospace;
+  --text-xs: 0.75rem;
+  --text-sm: 0.8125rem;
+  --text-base: 0.875rem;
+  --text-lg: 1rem;
+  --text-xl: 1.125rem;
+
+  /* Spacing */
+  --sp-1: 0.25rem;
+  --sp-2: 0.5rem;
+  --sp-3: 0.75rem;
+  --sp-4: 1rem;
+  --sp-6: 1.5rem;
+
+  /* Radius */
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+}
+
+/* ===== Base ===== */
+body {
+  font-family: var(--font-sans) !important;
+  font-size: var(--text-base);
+  color: var(--fio-text);
+  background: var(--fio-bg);
+}
+
+/* ===== Data Table ===== */
+.fio-table-wrapper {
+  overflow-x: auto;
+  overflow-y: visible;
+  position: relative;
+  border: 1px solid var(--fio-border);
+  border-radius: var(--radius-lg);
+  background: var(--fio-surface);
+}
+
+.fio-table {
+  width: 100%;
+  margin-bottom: 0;
+  font-size: var(--text-sm);
+  border-collapse: collapse;
+  white-space: nowrap;
+  min-width: 600px; /* Prevent squeeze without wrapper */
+}
+
+.fio-table thead th {
+  background: var(--fio-thead-bg);
+  color: var(--fio-thead-text);
+  font-weight: 600;
+  font-size: var(--text-xs);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding: var(--sp-2) var(--sp-3);
+  border: none;
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  text-align: left;
+}
+
+.fio-table tbody td {
+  padding: var(--sp-2) var(--sp-3);
+  border-bottom: 1px solid var(--fio-border);
+  vertical-align: middle;
+  text-align: left;
+}
+
+.fio-table tbody tr:hover {
+  background: var(--fio-primary-light);
+}
+
+.fio-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+/* Numeric columns */
+.fio-table .col-num {
+  font-family: var(--font-mono);
+  text-align: right;
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+  min-width: 80px;
+  white-space: nowrap;
+}
+
+/* Text columns with ellipsis */
+.fio-table .col-text {
+  max-width: 180px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 8px 12px;
+}
+
+th, td {
+  white-space: nowrap;
+  padding: 8px 12px;
+}
+
+/* Compact columns (checkbox, ID) */
+.fio-table .col-compact {
+  width: 40px;
+  text-align: center;
+  padding: var(--sp-2) var(--sp-1);
+}
+
+/* Status column */
+.fio-table .col-status {
+  width: 72px;
+  text-align: center;
+}
+
+/* Actions column — sticky right for horizontal scroll */
+.fio-table .col-actions {
+  position: sticky;
+  right: 0;
+  background: var(--fio-surface);
+  border-left: 1px solid var(--fio-border);
+  width: 64px;
+  text-align: center;
+  z-index: 1;
+}
+.fio-table thead .col-actions {
+  background: var(--fio-thead-bg);
+}
+.fio-table tbody tr:hover .col-actions {
+  background: var(--fio-primary-light);
+}
+
+/* ===== Subtask Detail Table Specific Constraints ===== */
+/* Prevent numeric columns from shrinking too much */
+.fio-table td.col-num,
+.fio-table th.col-num {
+  min-width: 70px;
+  max-width: 120px;
+  white-space: nowrap;
+}
+
+/* Checkbox and execution order columns - very compact */
+.fio-table td:first-child,
+.fio-table th:first-child,
+.fio-table td:nth-child(2),
+.fio-table th:nth-child(2) {
+  min-width: 35px;
+  max-width: 50px;
+  white-space: nowrap;
+  text-align: center;
+}
+
+/* Scenario name column - allow more space but still constrained */
+.fio-table td.truncate.col-text {
+  max-width: 200px;
+  min-width: 120px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Operation column - ensure button is visible */
+.fio-table td:last-child,
+.fio-table th:last-child {
+  min-width: 70px;
+  white-space: nowrap;
+}
+
+/* ===== Scenarios Page - Action Column Sticky Right ===== */
+/* For scenarios.html and other pages with action dropdowns */
+.scenarios-table td:last-child,
+.scenarios-table th:last-child {
+  position: sticky;
+  right: 0;
+  background: var(--fio-surface);
+  z-index: 2;
+  min-width: 80px;
+  white-space: nowrap;
+}
+.scenarios-table thead th:last-child {
+  background: var(--fio-thead-bg);
+}
+.scenarios-table tbody tr:hover td:last-child {
+  background: var(--fio-primary-light);
+}
+
+/* ===== Status Badges ===== */
+.fio-badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 10px;
+  font-size: var(--text-xs);
+  font-weight: 600;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+.fio-badge-success { background: #dcfce7; color: #166534; }
+.fio-badge-danger  { background: #fee2e2; color: #991b1b; }
+.fio-badge-primary { background: #dbeafe; color: #1e40af; }
+.fio-badge-info    { background: #e0f2fe; color: #075985; }
+.fio-badge-muted   { background: #f1f5f9; color: #475569; }
+.fio-badge-warning { background: #fef3c7; color: #92400e; }
+
+/* ===== Action Dropdown ===== */
+.fio-action-menu {
+  position: relative;
+  display: inline-block;
+}
+.fio-action-btn {
+  background: none;
+  border: 1px solid var(--fio-border);
+  border-radius: var(--radius-sm);
+  padding: 2px 10px;
+  cursor: pointer;
+  font-size: var(--text-base);
+  color: var(--fio-text-secondary);
+  line-height: 1;
+}
+.fio-action-btn:hover {
+  background: var(--fio-primary-light);
+  border-color: var(--fio-primary);
+  color: var(--fio-primary);
+}
+.fio-action-dropdown {
+    display: none;
+    position: fixed;
+    z-index: 9999;
+    min-width: 120px;
+    background: var(--fio-surface);
+    border: 1px solid var(--fio-border);
+    border-radius: var(--radius-md);
+    box-shadow: 0 2px 8px rgba(0,0,0,0.12);
+}
+.fio-action-dropdown.show { display: block; }
+
+.fio-action-dropdown a,
+.fio-action-dropdown button {
+  display: block;
+  width: 100%;
+  padding: 6px 12px;
+  text-align: left;
+  background: none;
+  border: none;
+  font-size: var(--text-sm);
+  color: var(--fio-text);
+  cursor: pointer;
+  text-decoration: none;
+  font-family: var(--font-sans);
+}
+.fio-action-dropdown a:hover,
+.fio-action-dropdown button:hover {
+  background: var(--fio-primary-light);
+}
+.fio-action-dropdown .fio-danger-item { color: var(--fio-danger); }
+
+/* ===== Null Values ===== */
+.fio-null {
+  color: var(--fio-text-tertiary);
+  font-family: var(--font-sans);
+}
+
+/* ===== Page Header ===== */
+.fio-page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: var(--sp-4);
+}
+.fio-page-header h1 {
+  font-size: var(--text-xl);
+  font-weight: 700;
+  margin: 0;
+}
+
+/* ===== Toolbar ===== */
+.fio-toolbar {
+  display: flex;
+  gap: var(--sp-3);
+  align-items: center;
+  flex-wrap: wrap;
+  margin-bottom: var(--sp-3);
+  padding: var(--sp-3);
+  background: var(--fio-surface);
+  border: 1px solid var(--fio-border);
+  border-radius: var(--radius-md);
+}
+
+/* ===== Cards ===== */
+.fio-card {
+  background: var(--fio-surface);
+  border: 1px solid var(--fio-border);
+  border-radius: var(--radius-lg);
+  padding: var(--sp-4);
+  margin-bottom: var(--sp-3);
+}
+.fio-card-header {
+  font-size: var(--text-sm);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--fio-text-secondary);
+  margin-bottom: var(--sp-3);
+  padding-bottom: var(--sp-2);
+  border-bottom: 1px solid var(--fio-border);
+}
+
+/* ===== Buttons ===== */
+.fio-btn {
+  font-size: var(--text-sm);
+  font-weight: 500;
+  padding: 6px 16px;
+  border-radius: var(--radius-sm);
+  transition: all 0.15s ease;
+  text-decoration: none;
+  display: inline-block;
+}
+.fio-btn-primary {
+  background: var(--fio-primary);
+  color: white !important;
+  border: none;
+}
+.fio-btn-primary:hover {
+  background: var(--fio-primary-hover);
+}
+
+/* ===== Form Inputs ===== */
+.fio-card input, .fio-card select, .fio-card textarea {
+    font-size: var(--text-sm);
+}
+
+/* ===== Pagination ===== */
+.fio-pagination .page-link {
+  font-size: var(--text-xs);
+  padding: 4px 10px;
+  color: var(--fio-text-secondary);
+  border-color: var(--fio-border);
+}
+.fio-pagination .page-item.active .page-link {
+  background: var(--fio-primary);
+  border-color: var(--fio-primary);
+}
+
+/* ===== 防重犯规则 ===== */
+/* 规则 1: 所有 modal 内的表格必须继承 fio-table 的 nowrap + 水平滚动 */
+.modal-body .fio-table-wrapper {
+  max-height: 300px;
+  overflow-y: auto;
+}
+.modal-body .fio-table {
+  font-size: var(--text-xs);
+}
+.modal-body .fio-table td,
+.modal-body .fio-table th {
+  padding: 4px 8px;
+  white-space: nowrap;
+}
+
+/* 规则 2: Modal 内表格文本列最大宽度限制 */
+.modal-body .fio-table .col-text {
+  max-width: 120px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 规则 3: Modal footer 按钮统一大小 */
+.modal-footer .btn {
+  min-width: 100px;
+  font-size: var(--text-sm);
+  padding: 8px 20px;
+}
+
+/* 规则 4: 所有数据表格必须在 fio-table-wrapper 中 */
+/* 如果开发者忘记加 wrapper，表格会溢出页面 —— 这是有意的视觉提示 */
+.fio-table {
+  table-layout: auto;
+  min-width: 600px; /* 强制最小宽度，没有 wrapper 会水平溢出 */
+}
+
+/* 规则 5: 子任务明细表的数值列固定宽度 */
+.fio-table .col-num {
+  min-width: 70px;
+  max-width: 100px;
+}
+
+/* ===== 表格单元格长文本处理 ===== */
+/* 表格单元格长文本处理 */
+.fio-table td {
+    word-break: break-word;
+    overflow-wrap: break-word;
+    max-width: 200px;
+}
+
+/* 块大小列特殊处理 - 使用标签样式 */
+.fio-table td.cell-tags {
+    max-width: 250px;
+}
+.fio-table td.cell-tags span.tag {
+    display: inline-block;
+    margin: 1px 2px;
+    padding: 1px 6px;
+    background: var(--fio-bg-light, #f0f0f0);
+    border-radius: 3px;
+    font-size: 0.85em;
+    white-space: nowrap;
+}
+
+/* ===== 高级模式子任务表：下拉框不被遮挡 ===== */
+#subTasksTable tbody tr {
+    position: relative;
+}
+#subTasksTable td {
+    overflow: visible;
+}
+#subTasksTable select.form-select,
+#subTasksTable .form-control {
+    z-index: 10;
+    position: relative;
+}
+#subTasksTable tbody tr:hover {
+    z-index: 20;
+}
+
+/* ===== 高级模式子任务表：列宽控制 ===== */
+.subtask-table th, .subtask-table td {
+    white-space: nowrap;
+    padding: 6px 8px;
+    vertical-align: middle;
+}
+/* 序号列 */
+.subtask-table th:nth-child(1), .subtask-table td:nth-child(1) { width: 45px; }
+/* 节点列 */
+.subtask-table th:nth-child(2), .subtask-table td:nth-child(2) { min-width: 180px; }
+/* 设备列 */
+.subtask-table th:nth-child(3), .subtask-table td:nth-child(3) { min-width: 200px; }
+/* 场景列 */
+.subtask-table th:nth-child(4), .subtask-table td:nth-child(4) { min-width: 150px; }
+/* Runtime列 */
+.subtask-table th:nth-child(5), .subtask-table td:nth-child(5) { width: 110px; }
+/* 执行组列 - 给 spinner 按钮留足空间 */
+.subtask-table th:nth-child(6), .subtask-table td:nth-child(6) { width: 100px; min-width: 100px; overflow: visible; padding-left: 10px; }
+.subtask-table td:nth-child(6) input[type="number"] {
+    width: 60px;
+    margin-left: 4px;
+}
+/* 延迟列 */
+.subtask-table th:nth-child(7), .subtask-table td:nth-child(7) { width: 75px; }
+/* 操作列 */
+.subtask-table th:nth-child(8), .subtask-table td:nth-child(8) { width: 45px; }
