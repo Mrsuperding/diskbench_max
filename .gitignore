@@ -1,0 +1,23 @@
+# 大二进制文件（网络中间设备拦截大包，单独处理）
+tools/diskbench.zip
+tools/ci
+
+# 本地数据库与临时文件
+fio_perf.db
+*.log
+__pycache__/
+*.pyc
+.venv/
+node_modules/
+
+# 临时诊断/测试产物
+test.PNG
+E2E_TEST_RAW_OUTPUT.txt
+error_decoded.txt
+error_raw.txt
+tmp_check_zip.py
+tmp_read_sh.py
+temp_test_api.py
+.push_batches.py
+.test_git_write.py
+app_src.tar.gz
