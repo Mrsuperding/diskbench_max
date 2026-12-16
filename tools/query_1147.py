@@ -1,0 +1,22 @@
+import sys
+sys.path.insert(0, "/app")
+from models.database import get_db_connection
+conn = get_db_connection()
+
+# progress_log 中的 iostat 和 skip 日志
+row = conn.execute("SELECT progress_log FROM tasks WHERE id=1147").fetchone()
+if row:
+    log = row[0] if not isinstance(row, dict) else row["progress_log"]
+    if log:
+        for line in log.strip().split("\n"):
+            if "iostat" in line.lower() or "skip" in line.lower() or "read" in line.lower():
+                print(line[:200])
+
+# iostat 数据
+rows = conn.execute("SELECT task_node_id, device, COUNT(*) as cnt FROM iostat_samples WHERE task_id=1147 GROUP BY task_node_id, device").fetchall()
+print("\niostat:")
+for r in rows:
+    d = dict(r)
+    print("  node={}, dev={}: {} rows".format(d["task_node_id"], d["device"], d["cnt"]))
+if not rows:
+    print("  (no data)")
