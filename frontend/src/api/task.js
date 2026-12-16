@@ -1,0 +1,30 @@
+import api from './index'
+
+export const getTasks = (params) => api.get('/api/tasks', { params })
+export const deleteTask = (id) => api.delete(`/api/tasks/${id}`)
+export const batchDeleteTasks = (ids) => api.post('/api/tasks/batch_delete', { ids })
+export const cancelTask = (id) => api.post(`/api/tasks/${id}/cancel`)
+export const retryFailed = (id) => api.post(`/api/tasks/${id}/retry_failed`)
+export const cloneTask = (id, data = {}) => api.post(`/api/tasks/${id}/clone`, data)
+export const startTask = (id) => api.post(`/api/tasks/${id}/start`)
+export const pauseTask = (id) => api.post(`/api/tasks/${id}/pause`)
+export const resumeTask = (id) => api.post(`/api/tasks/${id}/resume`)
+export const forceStopTask = (id) => api.post(`/api/tasks/${id}/force_stop`)
+export const getTaskStatus = (id, lite = false) => api.get(`/api/tasks/${id}/status${lite ? '?lite=1' : ''}`)
+export const getLatencyData = (id, params) => api.get(`/api/tasks/${id}/latency_data`, { params })
+export const getMatrixData = (id) => api.get(`/api/tasks/${id}/matrix_data`)
+export const getIostatData = (id, params) => api.get(`/api/tasks/${id}/iostat_data`, { params })
+export const exportTask = (id, format = 'xlsx') => api.get(`/api/tasks/${id}/export`, {
+  params: { format },
+  responseType: 'blob',
+})
+export const getTaskReport = (id) => api.get(`/api/tasks/${id}/report`, { responseType: 'blob' })
+export const getCloneParams = (id) => api.get(`/api/tasks/${id}/clone_params`)
+export const rerunSubtask = (taskId, subtaskId) => api.post(`/api/tasks/${taskId}/subtasks/${subtaskId}/rerun`)
+export const batchRerunSubtasks = (taskId, ids) => api.post(`/api/tasks/${taskId}/subtasks/batch_rerun`, { ids })
+export const getDeviceStatus = () => api.get('/api/devices/status')
+export const searchScenarios = (keyword) => api.get('/api/scenarios', { params: { keyword } })
+export const getTaskNodes = (id) => api.get(`/api/tasks/${id}/nodes`)
+export const addTaskNode = (id, data) => api.post(`/api/tasks/${id}/nodes`, data)
+export const updateTaskNode = (id, taskNodeId, data) => api.patch(`/api/tasks/${id}/nodes/${taskNodeId}`, data)
+export const deleteTaskNode = (id, taskNodeId) => api.delete(`/api/tasks/${id}/nodes/${taskNodeId}`)
