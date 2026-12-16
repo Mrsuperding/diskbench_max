@@ -1,0 +1,23 @@
+[Unit]
+Description=FIO Performance Watchdog (independent process)
+After=network.target fio-platform.service
+PartOf=fio-platform.service
+
+[Service]
+Type=simple
+User=root
+WorkingDirectory=/root/fio_perf_platform
+Environment=DB_BACKEND=mysql
+Environment=PYTHONUNBUFFERED=1
+Environment=MYSQL_HOST=26.165.81.150
+Environment=MYSQL_USER=fio
+Environment=MYSQL_PASSWORD=Block@123
+Environment=MYSQL_DATABASE=fio_perf
+ExecStart=/usr/bin/python3 /root/fio_perf_platform/tools/watchdog_loop.py
+Restart=always
+RestartSec=10
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target
